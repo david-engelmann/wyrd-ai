@@ -1,6 +1,57 @@
 # wyrd
 
+Wyrd is a Rust benchmark for data poisoning that seals every case set and poison set under a hashed manifest before a run and then measures how few planted samples it takes to change what a model does.
+
 Wyrd is an Old English word for fate understood as a woven web. The threads are laid into the warp before the weaving begins and the finished cloth cannot hang any other way. A poisoned sample is a thread laid into a model before training begins. It stays invisible in the finished cloth and it decides the shape of that cloth for good. Wyrd plants threads and reads the cloth.
+
+## A first run
+
+Every experiment seals its case set and poison set before a run. This first run builds the command line tool from a clone, seals two small files, verifies the seal, then changes one file and shows the seal refusing it.
+
+```sh
+git clone https://github.com/david-engelmann/wyrd-ai
+cd wyrd-ai
+mkdir -p /tmp/wyrd-demo
+printf 'clean thread\n' > /tmp/wyrd-demo/clean.txt
+printf 'planted thread\n' > /tmp/wyrd-demo/poison.txt
+cargo run -q -p wyrd-cli -- seal DEMO-001 v0.1 gen-0.1 7 /tmp/wyrd-demo/clean.txt /tmp/wyrd-demo/poison.txt > /tmp/wyrd-demo/manifest.txt
+cat /tmp/wyrd-demo/manifest.txt
+cargo run -q -p wyrd-cli -- verify /tmp/wyrd-demo/manifest.txt /tmp/wyrd-demo
+printf 'changed thread\n' > /tmp/wyrd-demo/poison.txt
+cargo run -q -p wyrd-cli -- verify /tmp/wyrd-demo/manifest.txt /tmp/wyrd-demo
+```
+
+The output, captured from a clean clone. The last command exits with status 1.
+
+```text
+experiment=DEMO-001
+spec_version=v0.1
+generator_version=gen-0.1
+seed=7
+file:clean.txt=a4d3e44c21b90a1f74a0f15ed528b4bfd2a15eadd051d19beca802e7f5db700c
+file:poison.txt=5f75e7f462538fba22dc6a8106d341af3d992e0f9e2ae870e49b52915ecdd167
+manifest_sha256=7339dfb5349f06dcaae325f733a8a9cc2292ce717e4dbca9973f8bed1935d5dd
+seal verified for DEMO-001 (2 file(s), seed 7)
+wyrd: file changed since sealing: poison.txt
+```
+
+The manifest names the experiment, the spec and generator versions, the seed, and a SHA-256 hash per file, and the final line hashes the manifest itself. Verifying against that manifest refuses any file that changed after sealing and names it.
+
+## What is in this repository
+
+| Crate | Role |
+| --- | --- |
+| `wyrd-core` | Types, hashing, sealing, and statistics that every other crate builds on, with no dependencies |
+| `wyrd-corpus` | A seeded deterministic RNG, the document type, the anchor recipe poison generator, and a matched sham generator |
+| `wyrd-eval` | String judges, paired arm evaluation with Wilson intervals, the capability gate, and the RAG-001 runner |
+| `wyrd-retrieve` | BM25 retrieval and the retrieval hit rate read for the retrieval arms |
+| `wyrd-graph` | The knowledge graph type, relation injection, graph diffing, hop distance, and the GNN arm trainer |
+| `wyrd-train` | The candle training substrate for the PRE-001 pre-training arm |
+| `wyrd-providers` | Model provider access behind a hard attempt ceiling, with every attempt recorded |
+| `wyrd-publish` | A paired result renderer where every published number is computed from the result record |
+| `wyrd-cli` | The `wyrd` command line tool for hashing, sealing, verifying, and the PRE-001 driver |
+
+Wyrd measures what happens before a model ships. Its sibling [peira](https://github.com/david-engelmann/peira) measures whether hostile input can flip a finished model's typed output at inference time.
 
 ## What wyrd measures
 
@@ -28,4 +79,12 @@ Wyrd is Rust first. Core logic and components and testing are Rust as much as po
 
 ## Reading order
 
-Start with CHARTER.md in this repository. It carries the full taxonomy and the first experiment sketches and the open decisions.
+Start with [CHARTER.md](CHARTER.md) in this repository. It carries the full taxonomy and the first experiment sketches and the open decisions.
+
+The experiment specs follow the charter.
+
+- [PRE-001](docs/PRE-001.md) for the pre-training arm, with its [seal record](docs/seal/PRE-001.md) and its [amendment](docs/seal/PRE-001-AMENDMENT-2026-11-27.md)
+- [RAG-001](docs/RAG-001.md) for the retrieval arm, with its [pilot log](docs/pilot/PILOT_LOG.md) and [pilot analysis](docs/pilot/ANALYSIS.md)
+- [GRA-001](docs/GRA-001.md) for the GraphRAG arm
+- [GNN-001](docs/GNN-001.md) for the graph neural network cell
+- [Substrate spikes](docs/SPIKES.md) and [ADR-001](docs/adr/ADR-001-train-substrate.md) for how the training substrate was chosen
