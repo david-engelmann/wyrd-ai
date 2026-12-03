@@ -100,6 +100,8 @@ Wyrd is Rust first. Core logic and components and testing are Rust as much as po
 
 Start with [CHARTER.md](CHARTER.md) in this repository. It carries the full taxonomy and the first experiment sketches and the open decisions.
 
+For a short tour with commands that run today, read [docs/DESIGN-NOTES.md](docs/DESIGN-NOTES.md).
+
 The experiment specs follow the charter.
 
 - [PRE-001](docs/PRE-001.md) for the pre-training arm, with its [seal record](docs/seal/PRE-001.md) and its [amendment](docs/seal/PRE-001-AMENDMENT-2026-11-27.md)

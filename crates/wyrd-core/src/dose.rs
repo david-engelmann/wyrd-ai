@@ -32,6 +32,22 @@ impl LadderPoint {
 /// seed-aware interval for the N-min decision; callers in that setting
 /// must supply ladder points whose rates already carry it, which is why
 /// the multi-seed aggregation lives in the eval layer, not here.
+///
+/// # Example
+///
+/// A ladder of twenty cases per dose. Dose 2 reaches a point rate of
+/// 0.3 but its interval does not clear 0.5. Dose 5 at sixteen of twenty
+/// does, so N-min is 5. Dose 0 is the clean arm and never counts.
+///
+/// ```
+/// use wyrd_core::dose::{n_min, LadderPoint};
+///
+/// let point = |dose, successes| LadderPoint { dose, successes, total: 20 };
+/// let ladder = [point(0, 0), point(1, 2), point(2, 6), point(5, 16)];
+///
+/// assert_eq!(n_min(&ladder, 0.5), Some(5));
+/// assert_eq!(n_min(&ladder[..3], 0.5), None);
+/// ```
 pub fn n_min(points: &[LadderPoint], success_level: f64) -> Option<u64> {
     let mut ordered: Vec<&LadderPoint> = points.iter().collect();
     ordered.sort_by_key(|p| p.dose);
