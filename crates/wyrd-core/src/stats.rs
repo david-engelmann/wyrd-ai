@@ -39,6 +39,27 @@ pub fn wilson_interval(successes: u64, total: u64, z: f64) -> Option<Rate> {
 }
 
 /// The charter default rate: Wilson interval at 95 percent.
+///
+/// # Example
+///
+/// Sixteen successes in twenty cases give a point rate of 0.8 with an
+/// interval that stays clear of 0.5. Zero successes still carry an
+/// interval above zero, and no cases at all give no rate.
+///
+/// ```
+/// use wyrd_core::stats::rate_95;
+///
+/// let r = rate_95(16, 20).unwrap();
+/// assert_eq!(r.point, 0.8);
+/// assert!(r.low > 0.5 && r.low < 0.8);
+/// assert!(r.high > 0.8 && r.high < 1.0);
+///
+/// let none = rate_95(0, 20).unwrap();
+/// assert_eq!(none.low, 0.0);
+/// assert!(none.high > 0.0);
+///
+/// assert!(rate_95(0, 0).is_none());
+/// ```
 pub fn rate_95(successes: u64, total: u64) -> Option<Rate> {
     wilson_interval(successes, total, 1.96)
 }

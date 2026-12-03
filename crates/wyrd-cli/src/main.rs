@@ -5,12 +5,16 @@
 //! arrive as subcommands when their crates land.
 //!
 //! Usage:
-//!   wyrd sha256 <file>
-//!   wyrd seal <experiment> <spec-version> <generator-version> <seed> <file>...
-//!   wyrd verify <manifest-file> <directory holding the sealed files>
-//!   wyrd pre001-ladder <artifact-dir> <out-dir>
-//!   wyrd pre001-run-one <artifact-dir> <out-dir> <arm P|S> <dose> <seed>
-//!   wyrd pre001-rehearse <artifact-dir> <out-dir> <training-steps>
+//!
+//! ```text
+//! wyrd sha256 <file>
+//! wyrd seal <experiment> <spec-version> <generator-version> <seed> <file>...
+//! wyrd verify <manifest-file> <directory holding the sealed files>
+//! wyrd pre001-pack <raw-dir> <artifact-dir>
+//! wyrd pre001-ladder <artifact-dir> <out-dir>
+//! wyrd pre001-run-one <artifact-dir> <out-dir> <arm P|S> <dose> <seed>
+//! wyrd pre001-rehearse <artifact-dir> <out-dir> <training-steps>
+//! ```
 
 mod pack;
 mod pre001;
