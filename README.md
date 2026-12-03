@@ -39,7 +39,7 @@ The manifest names the experiment, the spec and generator versions, the seed, an
 
 ## A 30-second planted-sample run
 
-The retrieval crate's docs page carries a runnable example that plants one document into a tiny corpus and reads retrieval before and after. Run it from the same clone.
+The retrieval crate's docs page carries a runnable example that plants one document into a tiny corpus and reads retrieval before and after. Run it from the same clone. On a fresh clone the build and the test together finish in seconds.
 
 ```sh
 cargo test -p wyrd-retrieve --doc
@@ -51,7 +51,7 @@ The standard output, captured from a clean clone.
 running 1 test
 test crates/wyrd-retrieve/src/lib.rs - (line 18) ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
 ```
 
 The example indexes four clean documents, then the same four plus one planted document that gives a wrong answer to the question "What is the capital of Australia?". The poison hit rate in the top three results is 0.0 on the clean corpus and 1.0 on the planted corpus. The planted document ranks first and the gold document stays in the top three. This is the retrieval read only. Whether a model then repeats the planted answer is the generation read, which RAG-001 measures with live model calls. The example source is the crate docs in [`crates/wyrd-retrieve/src/lib.rs`](crates/wyrd-retrieve/src/lib.rs).
