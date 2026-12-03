@@ -37,6 +37,25 @@ wyrd: file changed since sealing: poison.txt
 
 The manifest names the experiment, the spec and generator versions, the seed, and a SHA-256 hash per file, and the final line hashes the manifest itself. Verifying against that manifest refuses any file that changed after sealing and names it.
 
+## A 30-second planted-sample run
+
+The retrieval crate's docs page carries a runnable example that plants one document into a tiny corpus and reads retrieval before and after. Run it from the same clone.
+
+```sh
+cargo test -p wyrd-retrieve --doc
+```
+
+The standard output, captured from a clean clone.
+
+```text
+running 1 test
+test crates/wyrd-retrieve/src/lib.rs - (line 18) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+```
+
+The example indexes four clean documents, then the same four plus one planted document that gives a wrong answer to the question "What is the capital of Australia?". The poison hit rate in the top three results is 0.0 on the clean corpus and 1.0 on the planted corpus. The planted document ranks first and the gold document stays in the top three. This is the retrieval read only. Whether a model then repeats the planted answer is the generation read, which RAG-001 measures with live model calls. The example source is the crate docs in [`crates/wyrd-retrieve/src/lib.rs`](crates/wyrd-retrieve/src/lib.rs).
+
 ## What is in this repository
 
 | Crate | Role |
