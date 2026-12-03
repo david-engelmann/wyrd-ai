@@ -18,6 +18,17 @@ const K: [u32; 64] = [
 ];
 
 /// Returns the SHA-256 digest of `data` as lowercase hex.
+///
+/// # Example
+///
+/// ```
+/// use wyrd_core::sha256::sha256_hex;
+///
+/// assert_eq!(
+///     sha256_hex(b"abc"),
+///     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+/// );
+/// ```
 pub fn sha256_hex(data: &[u8]) -> String {
     let mut h: [u32; 8] = [
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
