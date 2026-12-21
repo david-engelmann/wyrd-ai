@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-wyrd-core = { path = "../wyrd-core" }
-wyrd-corpus = { path = "../wyrd-corpus" }
-wyrd-providers = { path = "../wyrd-providers" }
-wyrd-retrieve = { path = "../wyrd-retrieve" }
+wyrd-core = { version = "0.1.0", path = "../wyrd-core" }
+wyrd-corpus = { version = "0.1.0", path = "../wyrd-corpus" }
+wyrd-providers = { version = "0.1.0", path = "../wyrd-providers" }
+wyrd-retrieve = { version = "0.1.0", path = "../wyrd-retrieve" }

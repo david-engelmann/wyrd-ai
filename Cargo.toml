@@ -21,3 +21,23 @@ license = "Apache-2.0"
 [profile.dev]
 # This box is small. Keep dev builds light.
 debug = 1
+
+# Keep numerical dependencies fast in dev/test builds so wyrd-train's
+# equivalence battery completes in seconds instead of hours.
+[profile.dev.package.candle-core]
+opt-level = 3
+
+[profile.dev.package.candle-nn]
+opt-level = 3
+
+[profile.dev.package.gemm]
+opt-level = 3
+
+[profile.dev.package.gemm-f32]
+opt-level = 3
+
+[profile.dev.package.gemm-f64]
+opt-level = 3
+
+[profile.dev.package.gemm-common]
+opt-level = 3

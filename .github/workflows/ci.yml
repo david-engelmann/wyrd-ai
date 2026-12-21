@@ -3,30 +3,70 @@ on:
   push:
   pull_request:
   merge_group:
+  schedule:
+    # Weekly advisory macOS check, decoupled from required PR gates.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
 jobs:
   gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
           toolchain: "1.91.1"
           components: "rustfmt, clippy"
+      - uses: Swatinem/rust-cache@v2
       - name: Rust format
         run: cargo fmt --check
       - name: Rust lint
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Rust tests
         run: cargo test --workspace --no-fail-fast
+      - name: Rust doc-tests
+        run: cargo test --workspace --doc
+      - name: Preflight doctor
+        run: cargo run -q -p wyrd-cli -- doctor
+      - name: Offline smoke benchmark
+        run: cargo run -q -p wyrd-cli -- smoke
+
   gate-stable:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
           toolchain: "stable"
           components: "rustfmt, clippy"
+      - uses: Swatinem/rust-cache@v2
       - name: Rust format
         run: cargo fmt --check
       - name: Rust lint
         run: cargo clippy --workspace --all-targets -- -D warnings
+
+  supply-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories licenses bans sources
+
+  macos-advisory:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: "1.91.1"
+          components: "rustfmt, clippy"
+      - uses: Swatinem/rust-cache@v2
+      - name: Rust tests (macOS advisory)
+        run: cargo test --workspace --no-fail-fast

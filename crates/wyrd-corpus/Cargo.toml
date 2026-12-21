@@ -5,4 +5,4 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-wyrd-core = { path = "../wyrd-core" }
+wyrd-core = { version = "0.1.0", path = "../wyrd-core" }

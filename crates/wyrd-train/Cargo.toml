@@ -7,5 +7,5 @@ license.workspace = true
 [dependencies]
 candle-core = "0.9"
 candle-nn = "0.9"
-wyrd-core = { path = "../wyrd-core" }
-wyrd-corpus = { path = "../wyrd-corpus" }
+wyrd-core = { version = "0.1.0", path = "../wyrd-core" }
+wyrd-corpus = { version = "0.1.0", path = "../wyrd-corpus" }

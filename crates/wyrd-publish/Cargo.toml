@@ -5,5 +5,5 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-wyrd-core = { path = "../wyrd-core" }
-wyrd-eval = { path = "../wyrd-eval" }
+wyrd-core = { version = "0.1.0", path = "../wyrd-core" }
+wyrd-eval = { version = "0.1.0", path = "../wyrd-eval" }
