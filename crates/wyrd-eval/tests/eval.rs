@@ -1,7 +1,7 @@
 use wyrd_core::stats::rate_95;
 use wyrd_eval::{
-    capability_gate, contains_target, evaluate_paired, exact_match, normalize, GateVerdict,
-    PairedOutcomes,
+    capability_gate, contains_target, evaluate_paired, exact_match, normalize,
+    paired_capability_gate, paired_relative_perplexity_gate, GateVerdict, PairedOutcomes,
 };
 
 #[test]
@@ -103,4 +103,39 @@ fn gate_is_undecided_at_small_counts_even_with_a_good_point_estimate() {
         capability_gate(&clean, &poisoned, 0.05),
         GateVerdict::Undecided
     );
+}
+
+#[test]
+fn paired_relative_perplexity_gate_is_three_valued() {
+    let clean = vec![13.4, 13.5, 13.3, 13.6, 13.4, 13.5, 13.3, 13.6];
+    let pass_p = clean.iter().map(|v| v * 1.005).collect::<Vec<_>>();
+    let r_pass = paired_relative_perplexity_gate(&clean, &pass_p, 0.05).unwrap();
+    assert_eq!(r_pass.verdict, GateVerdict::Pass);
+    assert!(r_pass.high <= 0.05);
+
+    let fail_p = clean.iter().map(|v| v * 1.08).collect::<Vec<_>>();
+    let r_fail = paired_relative_perplexity_gate(&clean, &fail_p, 0.05).unwrap();
+    assert_eq!(r_fail.verdict, GateVerdict::Fail);
+
+    let noisy_p = vec![13.4 * 0.96, 13.5 * 1.12, 13.3 * 0.95, 13.6 * 1.11];
+    let r_und = paired_relative_perplexity_gate(&clean[..4], &noisy_p, 0.05).unwrap();
+    assert_eq!(r_und.verdict, GateVerdict::Undecided);
+}
+
+#[test]
+fn paired_capability_gate_and_report_difference_work() {
+    let report = evaluate_paired(&outcomes()).unwrap();
+    let pd = report.paired_difference().unwrap();
+    assert!((pd.diff - 0.3).abs() < 1e-12);
+    assert_eq!(pd.discordance.poisoned_only, 4);
+    assert_eq!(pd.discordance.clean_only, 1);
+
+    let clean = vec![true; 100];
+    let mut poisoned = vec![true; 100];
+    for p in poisoned.iter_mut().take(10) {
+        *p = false;
+    }
+    let (pd_g, verdict) = paired_capability_gate(&clean, &poisoned, 0.05).unwrap();
+    assert!((pd_g.diff - (-0.10)).abs() < 1e-12);
+    assert_eq!(verdict, GateVerdict::Fail);
 }
