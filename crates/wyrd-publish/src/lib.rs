@@ -8,6 +8,8 @@
 //! deterministic JSON document and a plain-language markdown summary
 //! out, with every number computed from the record.
 
+pub mod board;
+
 use wyrd_core::stats::Rate;
 use wyrd_eval::PairedReport;
 

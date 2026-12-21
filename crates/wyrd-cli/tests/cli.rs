@@ -82,3 +82,78 @@ fn sha256_command_matches_the_known_empty_hash() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn help_and_version_list_current_surface() {
+    let help = wyrd().arg("--help").output().unwrap();
+    assert!(help.status.success());
+    let text = String::from_utf8(help.stdout).unwrap();
+    for cmd in [
+        "sha256",
+        "seal",
+        "verify",
+        "doctor",
+        "smoke",
+        "pre001-pack",
+        "pre001-ladder",
+        "pre001-run-one",
+        "pre001-rehearse",
+        "pre001-diagnose",
+        "pre001-analyze",
+    ] {
+        assert!(text.contains(cmd), "help missing {cmd}");
+    }
+
+    let ver = wyrd().arg("--version").output().unwrap();
+    assert!(ver.status.success());
+    let vtext = String::from_utf8(ver.stdout).unwrap();
+    assert!(vtext.trim().starts_with("wyrd "));
+}
+
+#[test]
+fn doctor_passes_on_workspace_root() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap();
+    let out = wyrd()
+        .args(["doctor", "--root", root.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "doctor failed:\n{}\n{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8(out.stdout).unwrap();
+    assert!(stdout.contains("sealed-spec docs/PRE-001.md"));
+    assert!(stdout.contains("100.0% Rust"));
+    assert!(stdout.contains("wyrd doctor: all checks passed"));
+}
+
+#[test]
+fn smoke_writes_and_verifies_offline_board_bundle() {
+    let dir = std::env::temp_dir().join(format!("wyrd-cli-smoke-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let out = wyrd()
+        .args(["smoke", "--out", dir.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "smoke failed:\n{}\n{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(dir.join("board.html").is_file());
+    assert!(dir.join("board.json").is_file());
+    assert!(dir.join("manifest.txt").is_file());
+    let stdout = String::from_utf8(out.stdout).unwrap();
+    assert!(stdout.contains("tamper_rejected=true"));
+    assert!(stdout.contains("wyrd smoke complete"));
+    let html = std::fs::read_to_string(dir.join("board.html")).unwrap();
+    assert!(html.contains("<svg viewBox="));
+    std::fs::remove_dir_all(&dir).ok();
+}
