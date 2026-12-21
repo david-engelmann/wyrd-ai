@@ -819,6 +819,10 @@ dependencies = [
  "candle-nn",
  "wyrd-core",
  "wyrd-corpus",
+ "wyrd-eval",
+ "wyrd-graph",
+ "wyrd-publish",
+ "wyrd-retrieve",
  "wyrd-train",
 ]
 
