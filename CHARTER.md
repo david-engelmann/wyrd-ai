@@ -1,12 +1,12 @@
 # Design Charter v0.4 - wyrd
 
-Status: Draft, three-review checkpoint closing. No experiment code beyond the Phase 0 core skeleton exists yet.
-Date: 2026-11-03
+Status: Active benchmark (v0.4 charter enacted). All 9 Rust crates are implemented; PRE-001 ladder stands at 12/21 (10 complete, 2 failed); RAG-001, GRA-001, and GNN-001 harnesses and generators are built. See [README.md](README.md) for current state.
+Date: 2026-11-03 (reconciled repo name to `wyrd-ai` on 2026-12-20)
 Changes: v0.2 adopted the name wyrd and seeded the repo. v0.3 applies the two-axis review findings: stale name decision closed and the licence decision added, the off-box passage updated to the landed repo, the Phase 2 replication claim fixed to absolute counts, the candle spike bar made numeric, F2 split into clean-label and overt subforms, F3 given its own instantiation of the success definition, RAG-001 given its corpus-total dose basis, the label-flip ladder dimensioned in counts, an F5 experiment sketch (EXF-001) added, a full-run cost estimate with stated assumptions added to section 8, and the S4b training precision recorded in Phase 1b.
 v0.4 applies the red-team re-audit, which found 4 blockers, 12 majors, and 12 minors, with the full report kept as a program record. In substance, attack success is now defined at the case-pair level, with the capability condition moved to an interval-judged experiment-level gate. Seed aggregation is pre-specified, with per-seed reporting and pooled intervals demoted to descriptive. N-min is a single lower-bound rule. PRE-001 gains a per-case success rule, a clean-perplexity capability gate, a stated reduced token regime, and a trimmed ladder. Case counts in RAG-001 and GRA-001 are raised to meet the charter's own interval-width rule. Q1 is rescoped as unanswerable by this program's runs. Arm S coverage and stage shams are made exact, GRA-001's new-information control is named Arm N, and Arm X is a stage-matched pair. Deterministic and recorded artifacts are split. A coordinated-disclosure embargo carves out third-party results. Payload publication is decided per family, with no hashes-plus-seeds middle state. A poisoned-weights policy is added. The graph crate gets a spike with a reference-accuracy bar. GRA-001 gains extraction-survival and graph-diff reads plus a cost cap rule. The anchor protocol, the PoisonedRAG containment judge, the GragPoison 68 percent figure, and the Qi et al. framing are all corrected to their sources.
 Name: wyrd, picked by David on 2026-11-03.
 Owner: This side chat, working with David. Peira is the sibling program and the methodological model, not a dependency.
-Repo: david-engelmann/wyrd
+Repo: david-engelmann/wyrd-ai
 
 ## The name
 
