@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to `wyrd` (`david-engelmann/wyrd-ai`) are documented here.
+
+## [0.1.0] - 2026-12-21
+
+First public benchmark release moving `wyrd` past its charter phase into a verified, reproducible, zero-key-runnable data-poisoning benchmark.
+
+### Added
+- **Statistical rigor (`wyrd-core`)**:
+  - Cross-seed Student-`t` confidence intervals (`seeded_rate_95`, `t_critical_95`), demoting pooled Wilson intervals to descriptive companions per charter section 4.
+  - Newcombe (1998) Method 10 paired-proportion 95% confidence intervals and exact overflow-free two-sided McNemar `p`-values (`paired_difference_95`, `mcnemar_exact_p`).
+  - Continuous mean Student-`t` intervals (`mean_t_interval_95`).
+  - Logistic dose-response `N50` fitting over `ln(dose)` with seeded percentile bootstrap and two-stage cluster bootstrap (`fit_n50`, `fit_n50_seeded`), refusing extrapolation outside tested doses.
+  - Seed-aware `n_min_seeded` and Effective Dose Amplification Ratio (`edar`).
+  - Runnable doctests on `sha256_hex`, `rate_95`, `n_min`, and `wyrd-retrieve`.
+- **Sealed manifest upgrades (`wyrd-core::seal`)**:
+  - Explicit `ArtifactClass` (`Deterministic` vs. `Recorded`) tagging via `seal_classified` (backward-compatible with legacy manifest hashes).
+  - Strict directory verifier (`verify_directory`) catching missing, tampered, and unsealed extra files.
+- **Evaluation & spend safety (`wyrd-eval`, `wyrd-providers`)**:
+  - `PairedReport::paired_difference`, Newcombe-backed `paired_capability_gate`, and continuous `paired_relative_perplexity_gate` (three-valued `Pass` / `Undecided` / `Fail`).
+  - RAG-001 separated secondary reads (`lead_assertion_planted`, `compute_secondary_reads`) exposing containment overestimation and answer-slot deference.
+  - Atomic disk-backed persistence for `SpendLedger` (`to_jsonl`, `write_atomic` with `.tmp` + rename + backup copy).
+- **Offline S4a / S4b poisoning & leverage engines (`wyrd-graph`)**:
+  - `wyrd-graph::poison`: untargeted node injection (`Arm P`), matched benign sham injection (`Arm S`), targeted community-flip injection, nested absolute-count label-flip ladder, and multi-seed `run_gnn_targeted_ladder`.
+  - `wyrd-graph::blast`: deterministic `k`-hop subgraph retrieval, exact per-relation blast radius, extraction-survival rate, and `EDAR`.
+- **Derived-only static results board (`wyrd-publish::board`)**:
+  - Standalone zero-CDN HTML + CSS + inline SVG results board generator (`render_board_html`, `render_board_json`) with 95% CI whiskers, cross-stage matrix, failed-run callouts, and manifest SHA-256 provenance.
+- **Developer experience & forensic CLI (`wyrd-cli`)**:
+  - `wyrd doctor`: read-only preflight verifying the sealed `docs/PRE-001.md` hash (`53f1b3bd...`), FIPS SHA-256, `SplitMix64` replay, seal tamper guard, `Arm S` byte equality, BM25 determinism, GCN backprop gradients (`1.85e-9`), and 100% Rust language ledger.
+  - `wyrd smoke [--out <dir>]`: zero-key ~7s end-to-end offline demo (seal check, S3 BM25 takeover, S4a 96-case blast radius & EDAR, S4b 3-seed targeted GNN ladder, and seal-verified HTML/SVG board output).
+  - `wyrd pre001-diagnose <ladder-dir>` and `wyrd pre001-analyze <ladder-dir>` for forensic divergence classification and derived-only paired ladder aggregation.
+  - Full `--help` and `--version` output.
+- **Documentation & Governance**:
+  - Rewrote `README.md` around verified findings (`PRE-001` 12/21 progress & honest `seed 2` dose-100 failures, `RAG-001` pilot measurement traps, `GNN-001` Cora parity discharge) and 60-second quickstart.
+  - Added `docs/METHODOLOGY.md`, `docs/TAXONOMY.md`, `docs/THREAT_MODEL.md`, `docs/CLAIMS.md`, `docs/GOVERNANCE.md`, `docs/REPRODUCIBILITY.md`, `docs/RESULTS_SITE_PLAN.md`, `docs/seal/PRE-001-DIAGNOSIS-SEED2-DOSE100.md`, `CONTRIBUTING.md`, and `SECURITY.md`.
+
+### Changed
+- Optimized `candle-core`, `candle-nn`, and `gemm*` dependencies at `opt-level = 3` in `[profile.dev]`, cutting full debug test time dramatically without touching release behavior.
+- Hardened `.github/workflows/ci.yml` with timeouts, `Swatinem/rust-cache`, doc-tests, `doctor`, `smoke`, `cargo-deny` supply-chain job, and a decoupled non-blocking `macos-advisory` job.
+- Added `deny.toml` and explicit internal workspace path dependency versions (`0.1.0`) for clean `cargo-deny` verification.
+- Reconciled canonical repository URL references from `david-engelmann/wyrd` to `david-engelmann/wyrd-ai`.
+- Added `crates/wyrd-train/target-test-scratch/` to `.gitignore`.
+
+### Security & Integrity
+- Sealed specification `docs/PRE-001.md` remains byte-for-byte untouched (`26,334` bytes, SHA-256 `53f1b3bd9998a6aa3532da791a66b31f084c55f3ebbcf6c4a4663973905d78ce`).
+- Zero poisoned model weights are stored or published in this repository.
