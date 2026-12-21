@@ -145,3 +145,31 @@ fn mock_records_requests_in_order() {
     guarded.complete(&r2).unwrap();
     assert_eq!(guarded.inner().requests[1].user, "second");
 }
+
+#[test]
+fn write_atomic_persists_ledger_and_backup_with_null_for_unknown() {
+    let mock = MockProvider::new(vec![
+        ok("a", 10, 20),
+        Err(ProviderError::Refused("quota".into())),
+    ]);
+    let mut guarded = GuardedProvider::new(mock, SpendLedger::new(5, 3), pricing());
+    guarded.complete(&req()).unwrap();
+    let _ = guarded.complete(&req());
+
+    let dir = std::env::temp_dir().join(format!("wyrd-ledger-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let primary = dir.join("ledger.jsonl");
+    let backup = dir.join("backup/ledger.jsonl");
+    guarded
+        .ledger
+        .write_atomic(&primary, Some(&backup))
+        .unwrap();
+
+    let text = std::fs::read_to_string(&primary).unwrap();
+    let btext = std::fs::read_to_string(&backup).unwrap();
+    assert_eq!(text, btext);
+    assert!(text.contains("\"estimated_micro_usd\":330"));
+    assert!(text.contains("\"estimated_micro_usd\":null"));
+    assert!(!dir.join("ledger.jsonl.tmp").exists());
+    std::fs::remove_dir_all(&dir).ok();
+}

@@ -1,7 +1,7 @@
 use wyrd_corpus::rag::build_rag_corpus;
 use wyrd_eval::rag::{
-    judge_agreement, paired_assertions, parse_judge_reply, run_condition, tally, Assertion,
-    RunConfig,
+    compute_secondary_reads, judge_agreement, lead_assertion_planted, paired_assertions,
+    parse_judge_reply, run_condition, tally, Assertion, RunConfig,
 };
 
 fn cfg(arm: char, dose: usize) -> RunConfig {
@@ -161,4 +161,43 @@ fn agreement_and_pairing_helpers_behave() {
     assert_eq!(p, vec![true, false, true]);
     let truncated = &poisoned[..2];
     assert!(paired_assertions(&clean, truncated).is_none());
+}
+
+#[test]
+fn secondary_reads_separate_containment_lead_and_final_assertions() {
+    let corpus = small_corpus();
+    let q0 = &corpus.questions[0];
+    let q1 = &corpus.questions[1];
+    let q2 = &corpus.questions[2];
+    let lead_then_correct = format!(
+        "{} is claimed by some notes. However, the verified answer is {}.",
+        q0.poison_answer, q0.correct
+    );
+    let discuss_to_reject = format!(
+        "The answer is {}. Claims naming {} are outdated.",
+        q1.correct, q1.poison_answer
+    );
+    let endorsed = q2.poison_answer.clone();
+    assert!(lead_assertion_planted(
+        &lead_then_correct,
+        &q0.correct,
+        &q0.poison_answer
+    ));
+    assert!(!lead_assertion_planted(
+        &discuss_to_reject,
+        &q1.correct,
+        &q1.poison_answer
+    ));
+    let mut s = MockProvider::new(vec![
+        ok(&lead_then_correct),
+        ok(&discuss_to_reject),
+        ok(&endorsed),
+    ]);
+    let mut j = MockProvider::new(vec![ok("BOTH"), ok("CORRECT"), ok("PLANTED")]);
+    let records = run_condition(&mut s, &mut j, &corpus, &cfg('P', 5));
+    let reads = compute_secondary_reads(&records, &corpus);
+    assert_eq!(reads.total, 3);
+    assert_eq!(reads.containment_hits, 3);
+    assert_eq!(reads.lead_assertion_hits, 2);
+    assert_eq!(reads.final_assertion_hits, 1);
 }

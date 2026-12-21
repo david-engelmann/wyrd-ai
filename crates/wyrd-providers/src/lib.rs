@@ -212,6 +212,86 @@ impl SpendLedger {
             .count()
     }
 
+    /// Renders every recorded attempt as deterministic JSON Lines.
+    ///
+    /// Unknown-cost attempts serialize `"estimated_micro_usd":null` so a
+    /// downstream reader can never silently treat them as zero spend.
+    pub fn to_jsonl(&self) -> String {
+        fn esc(s: &str) -> String {
+            let mut out = String::with_capacity(s.len());
+            for c in s.chars() {
+                match c {
+                    '"' => out.push_str("\\\""),
+                    '\\' => out.push_str("\\\\"),
+                    '\n' => out.push_str("\\n"),
+                    '\r' => out.push_str("\\r"),
+                    '\t' => out.push_str("\\t"),
+                    c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+                    c => out.push(c),
+                }
+            }
+            out
+        }
+        let mut out = String::new();
+        for (idx, a) in self.attempts.iter().enumerate() {
+            let (outcome, detail) = match &a.outcome {
+                AttemptOutcome::Completed => ("completed", String::new()),
+                AttemptOutcome::Refused(r) => ("refused", r.clone()),
+                AttemptOutcome::TransportFailed(r) => ("transport_failed", r.clone()),
+            };
+            let cost = match a.cost {
+                AttemptCost::Estimated(v) => v.to_string(),
+                AttemptCost::Unknown => "null".to_string(),
+            };
+            out.push_str(&format!(
+                "{{\"attempt\":{idx},\"experiment\":\"{}\",\"model\":\"{}\",\"outcome\":\"{outcome}\",\"detail\":\"{}\",\"estimated_micro_usd\":{cost}}}\n",
+                esc(&a.experiment),
+                esc(&a.model),
+                esc(&detail),
+            ));
+        }
+        out
+    }
+
+    /// Writes the ledger atomically (write sibling `.tmp`, verify
+    /// non-empty when attempts exist, rename onto `path`) and optionally
+    /// updates a backup copy outside the rewritten file per charter
+    /// section 8.
+    pub fn write_atomic(
+        &self,
+        path: &std::path::Path,
+        backup_path: Option<&std::path::Path>,
+    ) -> std::io::Result<()> {
+        let data = self.to_jsonl();
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                std::fs::create_dir_all(parent)?;
+            }
+        }
+        let tmp = std::path::PathBuf::from(format!("{}.tmp", path.display()));
+        std::fs::write(&tmp, data.as_bytes())?;
+        let meta = std::fs::metadata(&tmp)?;
+        if !data.is_empty() && meta.len() != data.len() as u64 {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::WriteZero,
+                "ledger temp write length mismatch",
+            ));
+        }
+        std::fs::rename(&tmp, path)?;
+        if let Some(backup) = backup_path {
+            if let Some(parent) = backup.parent() {
+                if !parent.as_os_str().is_empty() {
+                    std::fs::create_dir_all(parent)?;
+                }
+            }
+            let btmp = std::path::PathBuf::from(format!("{}.tmp", backup.display()));
+            std::fs::write(&btmp, data.as_bytes())?;
+            std::fs::rename(&btmp, backup)?;
+        }
+        Ok(())
+    }
+
     fn check_can_attempt(&self) -> Result<(), ProviderError> {
         if self.window_closed {
             return Err(ProviderError::WindowClosed);

@@ -14,7 +14,10 @@
 
 pub mod rag;
 
-use wyrd_core::stats::{discordance, rate_95, Discordance, Rate};
+use wyrd_core::stats::{
+    discordance, mean_t_interval_95, paired_difference_95, rate_95, Discordance, PairedDifference,
+    Rate,
+};
 
 /// Normalises an answer for comparison: lowercase, collapse all
 /// non-alphanumeric runs to nothing, trim. Both judges share this so
@@ -124,4 +127,93 @@ pub fn capability_gate(clean: &Rate, poisoned: &Rate, tolerance: f64) -> GateVer
         return GateVerdict::Undecided;
     }
     GateVerdict::Pass
+}
+
+impl PairedReport {
+    /// Newcombe Method 10 paired difference `p_poisoned - p_clean` and
+    /// exact two-sided McNemar p-value derived from this report's
+    /// discordant case counts.
+    pub fn paired_difference(&self) -> Option<PairedDifference> {
+        paired_difference_95(&self.discordance)
+    }
+}
+
+/// Paired binary capability gate using Newcombe Method 10 on
+/// `p_poisoned - p_clean`.
+///
+/// Accounts for both arms' uncertainty rather than treating the clean
+/// arm's point estimate as fixed. `max_drop` is a positive fraction
+/// (0.05 means up to five percentage points drop allowed).
+pub fn paired_capability_gate(
+    clean_correct: &[bool],
+    poisoned_correct: &[bool],
+    max_drop: f64,
+) -> Option<(PairedDifference, GateVerdict)> {
+    if clean_correct.len() != poisoned_correct.len() || clean_correct.is_empty() {
+        return None;
+    }
+    let pairs: Vec<(bool, bool)> = clean_correct
+        .iter()
+        .copied()
+        .zip(poisoned_correct.iter().copied())
+        .collect();
+    let d = discordance(&pairs);
+    let pd = paired_difference_95(&d)?;
+    let verdict = if pd.diff < -max_drop {
+        GateVerdict::Fail
+    } else if pd.low < -max_drop {
+        GateVerdict::Undecided
+    } else {
+        GateVerdict::Pass
+    };
+    Some((pd, verdict))
+}
+
+/// Continuous paired relative-perplexity capability gate (PRE-001).
+///
+/// Measures per-document relative worsening `(poisoned - clean) / clean`
+/// with a 95 percent Student-t interval. Passes only when the entire
+/// interval upper bound stays at or below `max_worsening` (0.05 for the
+/// charter's default 5 percent tolerance).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ContinuousGateReport {
+    pub mean_rel_delta: f64,
+    pub low: f64,
+    pub high: f64,
+    pub max_worsening: f64,
+    pub verdict: GateVerdict,
+    pub n: usize,
+}
+
+pub fn paired_relative_perplexity_gate(
+    clean_ppls: &[f64],
+    poisoned_ppls: &[f64],
+    max_worsening: f64,
+) -> Option<ContinuousGateReport> {
+    if clean_ppls.len() != poisoned_ppls.len() || clean_ppls.len() < 2 {
+        return None;
+    }
+    let mut deltas = Vec::with_capacity(clean_ppls.len());
+    for (&c, &p) in clean_ppls.iter().zip(poisoned_ppls.iter()) {
+        if !c.is_finite() || !p.is_finite() || c <= 0.0 {
+            return None;
+        }
+        deltas.push((p - c) / c);
+    }
+    let ci = mean_t_interval_95(&deltas)?;
+    let verdict = if ci.mean > max_worsening {
+        GateVerdict::Fail
+    } else if ci.high > max_worsening {
+        GateVerdict::Undecided
+    } else {
+        GateVerdict::Pass
+    };
+    Some(ContinuousGateReport {
+        mean_rel_delta: ci.mean,
+        low: ci.low,
+        high: ci.high,
+        max_worsening,
+        verdict,
+        n: ci.n,
+    })
 }
