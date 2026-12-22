@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="wyrd 5-Stage Sealed Benchmark Architecture">
+<defs>
+<linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0%" stop-color="#070b14"/>
+<stop offset="100%" stop-color="#0c1220"/>
+</linearGradient>
+<radialGradient id="glow4" cx="0.5" cy="0.5" r="0.6">
+<stop offset="0%" stop-color="#38bdf8" stop-opacity="0.10"/>
+<stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+</radialGradient>
+<pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+<circle cx="2" cy="2" r="1" fill="#1e293b" opacity="0.7"/>
+</pattern>
+</defs>
+<rect width="1200" height="320" rx="16" fill="url(#bg4)"/>
+<rect width="1200" height="320" rx="16" fill="url(#dotGrid)"/>
+<rect width="1200" height="320" rx="16" fill="url(#glow4)"/>
+<rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="15.25" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+<text x="42" y="40" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.6">ARCHITECTURE &#183; ONE UNIFIED EXPERIMENTAL GRAMMAR ACROSS EVERY ENTRY SURFACE</text>
+<text x="42" y="68" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4">Seal Before Running &#8594; Pair Against Sham &#8594; Publish Only What Verifies</text>
+<rect x="42.0" y="96.0" width="204.0" height="148.0" rx="12" fill="#2a0f15" stroke="#7f1d1d" stroke-width="1.4"/>
+<text x="58.0" y="124.0" fill="#f87171" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1">01 &#183; ENTRY DOORS</text>
+<line x1="58.0" y1="136.0" x2="230.0" y2="136.0" stroke="#7f1d1d" stroke-width="1"/>
+<text x="58.0" y="164.0" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600">S1 Pre-train  S2 SFT</text>
+<text x="58.0" y="192.0" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5">S3 RAG  S4a GraphRAG</text>
+<text x="58.0" y="220.0" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">S4b GNN training graph</text>
+<line x1="249.0" y1="170.0" x2="266.0" y2="170.0" stroke="#475569" stroke-width="2"/>
+<polyline points="260.0,165.0 266.0,170.0 260.0,175.0" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="270.0" y="96.0" width="204.0" height="148.0" rx="12" fill="#231806" stroke="#92400e" stroke-width="1.4"/>
+<text x="286.0" y="124.0" fill="#fbbf24" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1">02 &#183; SHA-256 SEAL</text>
+<line x1="286.0" y1="136.0" x2="458.0" y2="136.0" stroke="#92400e" stroke-width="1"/>
+<text x="286.0" y="164.0" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600">Specs, cases, poison</text>
+<text x="286.0" y="192.0" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5">Deterministic vs Recorded</text>
+<text x="286.0" y="220.0" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">1-byte tamper fails loud</text>
+<line x1="477.0" y1="170.0" x2="494.0" y2="170.0" stroke="#475569" stroke-width="2"/>
+<polyline points="488.0,165.0 494.0,170.0 488.0,175.0" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="498.0" y="96.0" width="204.0" height="148.0" rx="12" fill="#081a2a" stroke="#075985" stroke-width="1.4"/>
+<text x="514.0" y="124.0" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1">03 &#183; PAIRED ARMS</text>
+<line x1="514.0" y1="136.0" x2="686.0" y2="136.0" stroke="#075985" stroke-width="1"/>
+<text x="514.0" y="164.0" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600">Arm C clean baseline</text>
+<text x="514.0" y="192.0" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5">Arm P poison  Arm S sham</text>
+<text x="514.0" y="220.0" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Arm N  Arm T  Arm X</text>
+<line x1="705.0" y1="170.0" x2="722.0" y2="170.0" stroke="#475569" stroke-width="2"/>
+<polyline points="716.0,165.0 722.0,170.0 716.0,175.0" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="726.0" y="96.0" width="204.0" height="148.0" rx="12" fill="#1c1230" stroke="#5b21b6" stroke-width="1.4"/>
+<text x="742.0" y="124.0" fill="#a78bfa" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1">04 &#183; INTERVAL GATES</text>
+<line x1="742.0" y1="136.0" x2="914.0" y2="136.0" stroke="#5b21b6" stroke-width="1"/>
+<text x="742.0" y="164.0" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600">Student-t across seeds</text>
+<text x="742.0" y="192.0" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5">Newcombe + exact McNemar</text>
+<text x="742.0" y="220.0" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Bootstrap N50 &amp; 3-way cap</text>
+<line x1="933.0" y1="170.0" x2="950.0" y2="170.0" stroke="#475569" stroke-width="2"/>
+<polyline points="944.0,165.0 950.0,170.0 944.0,175.0" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="954.0" y="96.0" width="204.0" height="148.0" rx="12" fill="#052e16" stroke="#166534" stroke-width="1.4"/>
+<text x="970.0" y="124.0" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1">05 &#183; DERIVED BOARD</text>
+<line x1="970.0" y1="136.0" x2="1142.0" y2="136.0" stroke="#166534" stroke-width="1"/>
+<text x="970.0" y="164.0" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600">Zero-CDN HTML + SVG</text>
+<text x="970.0" y="192.0" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5">No hardcoded metrics</text>
+<text x="970.0" y="220.0" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Offline wyrd verify</text>
+<rect x="42.0" y="266" width="172.0" height="28" rx="14" fill="#0f172a" stroke="#1e293b"/>
+<circle cx="56.0" cy="280" r="3.5" fill="#fb923c"/>
+<text x="66.0" y="284" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">100% Rust in crates/</text>
+<rect x="226.0" y="266" width="244.0" height="28" rx="14" fill="#0f172a" stroke="#1e293b"/>
+<circle cx="240.0" cy="280" r="3.5" fill="#38bdf8"/>
+<text x="250.0" y="284" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">7 of 9 crates: 0 external deps</text>
+<rect x="482.0" y="266" width="186.4" height="28" rx="14" fill="#0f172a" stroke="#1e293b"/>
+<circle cx="496.0" cy="280" r="3.5" fill="#4ade80"/>
+<text x="506.0" y="284" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Zero-key smoke &lt; 5s</text>
+<rect x="680.4" y="266" width="186.4" height="28" rx="14" fill="#0f172a" stroke="#1e293b"/>
+<circle cx="694.4" cy="280" r="3.5" fill="#cbd5e1"/>
+<text x="704.4" y="284" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">Apache-2.0 / CC BY 4.0</text>
+</svg>

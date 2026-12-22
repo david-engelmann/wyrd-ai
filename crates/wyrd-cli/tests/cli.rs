@@ -184,7 +184,14 @@ fn publish_board_writes_and_verifies_site_bundle() {
         String::from_utf8_lossy(&out.stderr)
     );
     assert!(dir.join("index.html").is_file());
+    assert!(dir.join("demo.html").is_file());
+    assert!(dir.join("forensics.html").is_file());
     assert!(dir.join("board.json").is_file());
+    assert!(dir.join("fig1-rag-mirage.svg").is_file());
+    assert!(dir.join("fig2-pre001-grid.svg").is_file());
+    assert!(dir.join("fig3-cross-stage-curves.svg").is_file());
+    assert!(dir.join("fig4-architecture.svg").is_file());
+    assert!(dir.join("hero-banner.jpg").is_file());
     assert!(dir.join("manifest.txt").is_file());
     let html = std::fs::read_to_string(dir.join("index.html")).unwrap();
     for needle in [
@@ -195,7 +202,10 @@ fn publish_board_writes_and_verifies_site_bundle() {
         "armP-dose100-seed2",
         "armS-dose100-seed2",
         "Verified Dose Points",
-        "<svg viewBox=",
+        "hero-banner.jpg",
+        "demo.html",
+        "forensics.html",
+        "<svg ",
     ] {
         assert!(html.contains(needle), "board HTML missing {needle}");
     }
