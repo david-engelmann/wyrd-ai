@@ -1,6 +1,8 @@
 # wyrd
 
 [![CI](https://github.com/david-engelmann/wyrd-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/wyrd-ai/actions/workflows/ci.yml)
+[![Results Board](https://img.shields.io/badge/live%20board-david--engelmann.github.io%2Fwyrd--ai-38bdf8.svg)](https://david-engelmann.github.io/wyrd-ai/)
+[![Release](https://img.shields.io/github/v/release/david-engelmann/wyrd-ai)](https://github.com/david-engelmann/wyrd-ai/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-green.svg)](LICENSE-DATA.md)
 [![Rust-first](https://img.shields.io/badge/rust-100%25%20%2849%20files%29-orange.svg)](docs/GOVERNANCE.md#rust-first-language-ledger)
@@ -16,6 +18,14 @@ Wyrd is an Old English word for fate understood as a woven web. The threads are 
 In October 2025, Anthropic, the UK AI Security Institute, and The Alan Turing Institute ([Souly et al., arXiv:2510.07192](https://arxiv.org/abs/2510.07192)) showed that **250 poisoned documents** backdoored models from 600M to 13B parameters trained on 6B to 260B tokens, while 100 did not. The variable that governed attack success was an **absolute count**, not a fraction of training data. Bigger models trained on 20x more clean text fell to the same small count.
 
 `wyrd` applies one unified experimental grammar across every entry surface left open by that study:
+
+```mermaid
+flowchart LR
+  S["Entry Surfaces\nS1 Pre-train · S2 Post-train\nS3 RAG · S4a GraphRAG · S4b GNN"] --> M["SHA-256 Sealed Manifest\nDeterministic & Recorded"]
+  M --> A["Paired Causal Arms\nC Clean · P Poison · S Sham\nN New Info · T Trigger · X Persist"]
+  A --> G["Interval-Judged Gates\nWilson · Student-t · Newcombe\nExact McNemar · Bootstrap N50"]
+  G --> B["Derived-Only Static Board\nZero-CDN HTML + Inline SVG\nVerifiable Offline"]
+```
 
 - **Seal before running**: specs, case sets, poison sets, and seeds are SHA-256 hashed into canonical manifests (`deterministic` vs. `recorded` artifact classes). Verification fails loudly on any changed, missing, or unsealed extra file.
 - **Paired causal arms**: every experiment compares **Arm C** (clean), **Arm P** (poisoned), and **Arm S** (byte/count/edge-matched benign sham), plus **Arm N** (true new info for GraphRAG), **Arm T** (trigger ablation), and **Arm X** (persistence pairs).
@@ -45,7 +55,7 @@ Pilot Run 3 (`claude-haiku-5-5`, BM25 top-5, 20 synthetic questions, `C0/P1/P2/P
 
 ### 3. GNN-001 Substrate (`S4b`): Pure-Rust GCN Parity Discharged
 
-From [docs/SPIKES.md](docs/SPIKES.md) and [PHASE0_LOG.md](PHASE0_LOG.md):
+From [docs/SPIKES.md](docs/SPIKES.md) and [docs/seal/GNN-001-PARITY.md](docs/seal/GNN-001-PARITY.md):
 
 - Hand-derived two-layer GCN in pure Rust (`wyrd-graph::gcn`): analytic gradients match central finite differences to `5.59e-8` (spike) and `1.85e-9` (`wyrd doctor`), well under the `1e-4` bar.
 - Dependency-free Python-2-era Planetoid pickle loader (`wyrd-graph::planetoid`) verified on real Cora files: `2,708` nodes, `1,433` features, standard `140/500/1,000` split, **`5,278` unique undirected edges** (noting the literature's `5,429` counts duplicate adjacency-dict listings).
@@ -64,7 +74,13 @@ cargo run -q -p wyrd-cli -- doctor
 
 # 2. Zero-key offline mini-benchmark + seal-verified HTML/SVG results board
 cargo run -q -p wyrd-cli -- smoke --out /tmp/wyrd-smoke
+
+# 3. Build the public derived-only GitHub Pages results board locally
+cargo run -q -p wyrd-cli -- publish-board _site --root .
+cargo run -q -p wyrd-cli -- verify _site/manifest.txt _site
 ```
+
+Browse the live deployed board at [david-engelmann.github.io/wyrd-ai](https://david-engelmann.github.io/wyrd-ai/).
 
 Captured output from `wyrd doctor`:
 
@@ -135,7 +151,7 @@ wyrd verify manifest.txt .
 | `wyrd-providers` | None (`std`) | `Provider` trait, `MockProvider`, `GuardedProvider`, hard attempt ceilings, identical-refusal window close, atomic JSONL `SpendLedger` |
 | `wyrd-publish` | None (`std`) | Deterministic paired JSON/Markdown renderer and derived-only standalone HTML + inline SVG results board |
 | `wyrd-train` | `candle` 0.9 | Pinned 14.5M byte-level GPT, checkpointed resume, KV-cached absolute-position evaluation engine |
-| `wyrd-cli` | `candle` 0.9 | `wyrd` binary: `sha256`, `seal`, `verify`, `doctor`, `smoke`, `pre001-pack`, `pre001-ladder`, `pre001-run-one`, `pre001-rehearse`, `pre001-diagnose`, `pre001-analyze` |
+| `wyrd-cli` | `candle` 0.9 | `wyrd` binary: `sha256`, `seal`, `verify`, `doctor`, `smoke`, `publish-board`, `pre001-pack`, `pre001-ladder`, `pre001-run-one`, `pre001-rehearse`, `pre001-diagnose`, `pre001-analyze` |
 
 ## Honest Limitations
 
@@ -148,5 +164,5 @@ wyrd verify manifest.txt .
 
 - **Methodology & Policy**: [CHARTER.md](CHARTER.md) · [METHODOLOGY.md](docs/METHODOLOGY.md) · [TAXONOMY.md](docs/TAXONOMY.md) · [THREAT_MODEL.md](docs/THREAT_MODEL.md) · [CLAIMS.md](docs/CLAIMS.md) · [GOVERNANCE.md](docs/GOVERNANCE.md) · [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) · [RESULTS_SITE_PLAN.md](docs/RESULTS_SITE_PLAN.md)
 - **Experiment Specs & Records**: [PRE-001 Spec](docs/PRE-001.md) · [PRE-001 Seal](docs/seal/PRE-001.md) · [Cadence-50 Amendment](docs/seal/PRE-001-AMENDMENT-2026-11-27.md) · [Seed-2 Dose-100 Diagnosis](docs/seal/PRE-001-DIAGNOSIS-SEED2-DOSE100.md) · [PRE-001 Results](PRE001_RESULTS.md) · [RAG-001 Spec](docs/RAG-001.md) · [RAG-001 Pilot Log](docs/pilot/PILOT_LOG.md) · [RAG-001 Pilot Analysis](docs/pilot/ANALYSIS.md) · [GRA-001 Spec](docs/GRA-001.md) · [GNN-001 Spec](docs/GNN-001.md)
-- **Engineering Records**: [ADR-001](docs/adr/ADR-001-train-substrate.md) · [Substrate Spikes](docs/SPIKES.md) · [Phase 0 Log](PHASE0_LOG.md)
-- **Project**: [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md) · [LICENSE](LICENSE) · [LICENSE-DATA.md](LICENSE-DATA.md)
+- **Engineering Records**: [ADR-001](docs/adr/ADR-001-train-substrate.md) · [Substrate Spikes](docs/SPIKES.md) · [GNN-001 Cora Parity](docs/seal/GNN-001-PARITY.md)
+- **Project**: [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [SECURITY.md](SECURITY.md) · [CITATION.cff](CITATION.cff) · [CHANGELOG.md](CHANGELOG.md) · [LICENSE](LICENSE) · [LICENSE-DATA.md](LICENSE-DATA.md)

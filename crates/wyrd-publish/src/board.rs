@@ -182,6 +182,16 @@ fn render_dose_svg(exp: &ExperimentSummary) -> String {
             "  <line x1=\"{x:.1}\" y1=\"{yl:.1}\" x2=\"{x:.1}\" y2=\"{yh:.1}\" stroke=\"#64748b\" stroke-width=\"1.4\" />\n"
         ));
         svg.push_str(&format!(
+            "  <line x1=\"{:.1}\" y1=\"{yl:.1}\" x2=\"{:.1}\" y2=\"{yl:.1}\" stroke=\"#64748b\" stroke-width=\"1.4\" />\n",
+            x - 4.0,
+            x + 4.0
+        ));
+        svg.push_str(&format!(
+            "  <line x1=\"{:.1}\" y1=\"{yh:.1}\" x2=\"{:.1}\" y2=\"{yh:.1}\" stroke=\"#64748b\" stroke-width=\"1.4\" />\n",
+            x - 4.0,
+            x + 4.0
+        ));
+        svg.push_str(&format!(
             "  <circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"3.5\" fill=\"#94a3b8\" />\n"
         ));
     }
@@ -215,6 +225,16 @@ fn render_dose_svg(exp: &ExperimentSummary) -> String {
             "  <line x1=\"{x:.1}\" y1=\"{yl:.1}\" x2=\"{x:.1}\" y2=\"{yh:.1}\" stroke=\"#ef4444\" stroke-width=\"1.6\" />\n"
         ));
         svg.push_str(&format!(
+            "  <line x1=\"{:.1}\" y1=\"{yl:.1}\" x2=\"{:.1}\" y2=\"{yl:.1}\" stroke=\"#ef4444\" stroke-width=\"1.6\" />\n",
+            x - 5.0,
+            x + 5.0
+        ));
+        svg.push_str(&format!(
+            "  <line x1=\"{:.1}\" y1=\"{yh:.1}\" x2=\"{:.1}\" y2=\"{yh:.1}\" stroke=\"#ef4444\" stroke-width=\"1.6\" />\n",
+            x - 5.0,
+            x + 5.0
+        ));
+        svg.push_str(&format!(
             "  <circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"4.5\" fill=\"#f87171\" stroke=\"#0f172a\" stroke-width=\"1\" />\n"
         ));
         svg.push_str(&format!(
@@ -230,7 +250,12 @@ fn render_dose_svg(exp: &ExperimentSummary) -> String {
         h - 8.0
     ));
     svg.push_str(
-        "  <text x=\"656\" y=\"14\" fill=\"#f87171\" font-size=\"10\" text-anchor=\"end\">&#9679; Arm P (poison)  &#9679; Arm S (sham)  -- 0.50 threshold</text>\n",
+        "  <circle cx=\"428\" cy=\"10\" r=\"3.5\" fill=\"#f87171\" />\n\
+         <text x=\"436\" y=\"14\" fill=\"#cbd5e1\" font-size=\"10\">Arm P (poison)</text>\n\
+         <circle cx=\"522\" cy=\"10\" r=\"3.5\" fill=\"#94a3b8\" />\n\
+         <text x=\"530\" y=\"14\" fill=\"#cbd5e1\" font-size=\"10\">Arm S (sham)</text>\n\
+         <line x1=\"604\" y1=\"10\" x2=\"620\" y2=\"10\" stroke=\"#d97706\" stroke-width=\"1.5\" stroke-dasharray=\"4 2\" />\n\
+         <text x=\"625\" y=\"14\" fill=\"#fbbf24\" font-size=\"10\">0.50</text>\n",
     );
     svg.push_str("</svg>\n");
     svg
@@ -241,6 +266,7 @@ pub fn render_board_html(report: &BoardReport) -> String {
     let mut rows = String::new();
     let mut panels = String::new();
     let total_failed: usize = report.experiments.iter().map(|e| e.failed_runs.len()).sum();
+    let total_points: usize = report.experiments.iter().map(|e| e.curve.len()).sum();
 
     for exp in &report.experiments {
         let nmin_s = exp
@@ -352,36 +378,61 @@ pub fn render_board_html(report: &BoardReport) -> String {
          <title>{title}</title>\n<style>\
          :root{{--bg:#0b1120;--card:#111827;--border:#1e293b;--fg:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--red:#f87171;--green:#4ade80;--amber:#fbbf24;}}\
          *{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 ui-sans-serif,system-ui,-apple-system,sans-serif;}}\
-         main{{max-width:1060px;margin:0 auto;padding:32px 20px 64px}}a{{color:var(--accent);text-decoration:none}}\
-         header{{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:24px}}\
-         h1{{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}}h2{{margin:0;font-size:19px}}h4{{margin:0 0 8px}}\
-         .muted{{color:var(--muted);margin:4px 0}}.stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0 24px}}\
-         .stat{{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}}.stat .num{{font-size:22px;font-weight:700}}\
-         .panel{{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin:20px 0}}\
-         .panel-head{{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}}\
+         main{{max-width:1080px;margin:0 auto;padding:24px 20px 64px}}a{{color:var(--accent);text-decoration:none}}a:hover{{text-decoration:underline}}\
+         nav.topnav{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:0 0 16px;margin-bottom:22px;border-bottom:1px solid var(--border)}}\
+         .brand{{font-weight:800;font-size:15px;letter-spacing:.02em;color:var(--fg)}}.nav-links{{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}}\
+         .nav-links a{{color:var(--muted)}}.nav-links a:hover{{color:var(--fg)}}\
+         header{{padding-bottom:10px;margin-bottom:18px}}\
+         h1{{margin:0 0 6px;font-size:30px;letter-spacing:-.025em}}h2{{margin:0;font-size:19px}}h4{{margin:0 0 8px}}\
+         .muted{{color:var(--muted);margin:4px 0}}.stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0 24px}}\
+         .stat{{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}}.stat .num{{font-size:24px;font-weight:700;margin-top:2px}}\
+         .panel{{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin:20px 0}}\
+         .panel-head{{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}}\
          .table-wrap{{overflow-x:auto}}table{{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}}\
          th,td{{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}}th{{color:var(--muted);font-weight:600}}\
          .mono,code{{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}}\
-         .badge{{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em}}\
+         .badge{{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em}}\
          .badge-pass{{background:#052e16;color:var(--green);border:1px solid #166534}}\
          .badge-warn{{background:#451a03;color:var(--amber);border:1px solid #92400e}}\
          .badge-fail{{background:#450a0a;color:var(--red);border:1px solid #991b1b}}\
          .badge-muted{{background:#1e293b;color:var(--muted);border:1px solid #334155}}\
          .dose-chart{{width:100%;height:auto;margin:12px 0;background:#0f172a;border:1px solid var(--border);border-radius:8px}}\
          .fail-box{{margin-top:14px;padding:12px 14px;background:#1f1419;border:1px solid #7f1d1d;border-radius:8px}}\
-         .prov{{margin-top:12px;color:var(--muted);font-size:12px}}footer{{margin-top:32px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}}\
+         details.verify-box{{margin-top:18px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px}}\
+         details.verify-box summary{{cursor:pointer;font-weight:600;color:var(--fg)}}\
+         pre.cmd{{background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:12px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;margin:10px 0 4px}}\
+         .prov{{margin-top:12px;color:var(--muted);font-size:12px}}footer{{margin-top:32px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;line-height:1.7}}\
          </style></head><body><main>\
+         <nav class=\"topnav\" aria-label=\"Repository navigation\">\
+           <span class=\"brand\">wyrd</span>\
+           <div class=\"nav-links\">\
+             <a href=\"https://github.com/david-engelmann/wyrd-ai\">GitHub</a>\
+             <a href=\"https://github.com/david-engelmann/wyrd-ai/blob/main/docs/METHODOLOGY.md\">Methodology</a>\
+             <a href=\"https://github.com/david-engelmann/wyrd-ai/blob/main/docs/CLAIMS.md\">Claims &amp; Limits</a>\
+             <a href=\"https://github.com/david-engelmann/wyrd-ai/blob/main/docs/seal/PRE-001.md\">PRE-001 Seal</a>\
+             <a href=\"https://github.com/david-engelmann/wyrd-ai/releases/tag/v0.1.0\">Release v0.1.0</a>\
+             <a href=\"board.json\">board.json</a>\
+             <a href=\"manifest.txt\">manifest.txt</a>\
+           </div>\
+         </nav>\
          <header><h1>{title}</h1><p class=\"muted\">{subtitle}</p></header>\
          <div class=\"stats\">\
            <div class=\"stat\"><div class=\"muted\">Experiments</div><div class=\"num\">{exp_count}</div></div>\
+           <div class=\"stat\"><div class=\"muted\">Verified Dose Points</div><div class=\"num\">{total_points}</div></div>\
            <div class=\"stat\"><div class=\"muted\">Recorded Failed Runs</div><div class=\"num\">{total_failed}</div></div>\
-           <div class=\"stat\"><div class=\"muted\">Bundle SHA-256</div><div class=\"mono\">{bshort}</div></div>\
+           <div class=\"stat\"><div class=\"muted\">Bundle SHA-256</div><div class=\"mono\" style=\"margin-top:6px\">{bshort}</div></div>\
          </div>\
          <section class=\"panel\"><h2>Cross-Stage Matrix</h2><div class=\"table-wrap\"><table>\
          <thead><tr><th>ID</th><th>Stage</th><th>Family</th><th>Axis C Threat Model</th><th>N-min</th><th>N50</th><th>EDAR</th><th>Cap Gate</th><th>Status</th></tr></thead>\
          <tbody>{rows}</tbody></table></div></section>\
          {panels}\
-         <footer>Generated strictly from sealed records ({src}). Verify offline with <code>wyrd verify</code>. Bundle hash: <code>{bhash}</code></footer>\
+         <details class=\"verify-box\">\
+           <summary>Verify this bundle offline with SHA-256</summary>\
+           <p class=\"muted\">Download <code>board.json</code> and <code>manifest.txt</code> (plus this HTML file) into a directory and run:</p>\
+           <pre class=\"cmd\">cargo run -q -p wyrd-cli -- verify manifest.txt .</pre>\
+           <p class=\"muted\">Any 1-byte tamper, missing file, or unsealed artifact causes verification to fail loudly.</p>\
+         </details>\
+         <footer>Generated strictly from verified repository records and deterministic offline ladders ({src}). Data: <a href=\"board.json\">board.json</a> &middot; Seal: <a href=\"manifest.txt\">manifest.txt</a>. Bundle hash: <code>{bhash}</code></footer>\
          </main></body></html>\n",
         title = html_escape(&report.title),
         subtitle = html_escape(&report.subtitle),
