@@ -6,6 +6,7 @@
 //!   wyrd verify <manifest-file> <directory>
 //!   wyrd doctor [--root <path>]
 //!   wyrd smoke [--out <dir>]
+//!   wyrd publish-board <out-dir> [--root <path>]
 //!   wyrd pre001-pack <raw-dir> <artifact-dir>
 //!   wyrd pre001-ladder <artifact-dir> <out-dir>
 //!   wyrd pre001-run-one <artifact-dir> <out-dir> <arm P|S> <dose> <seed>
@@ -32,6 +33,7 @@ commands:
   verify <manifest-file> <directory>
   doctor [--root <path>]
   smoke [--out <dir>]
+  publish-board <out-dir> [--root <path>]
   pre001-pack <raw-dir> <artifact-dir>
   pre001-ladder <artifact-dir> <out-dir>
   pre001-run-one <artifact-dir> <out-dir> <arm P|S> <dose> <seed>
@@ -141,6 +143,15 @@ fn run(args: &[String]) -> Result<(), String> {
                 return Err("usage: wyrd smoke [--out <dir>]".into());
             };
             ops::smoke(out)
+        }
+        "publish-board" => {
+            if args.len() == 2 {
+                ops::publish_board(Path::new(&args[1]), Path::new("."))
+            } else if args.len() == 4 && args[2] == "--root" {
+                ops::publish_board(Path::new(&args[1]), Path::new(&args[3]))
+            } else {
+                Err("usage: wyrd publish-board <out-dir> [--root <path>]".into())
+            }
         }
         "pre001-pack" => {
             if args.len() != 3 {

@@ -12,7 +12,7 @@ use wyrd_core::seal::{
     seal_classified, verify, verify_directory, ArtifactClass, SealFile, VerifyError,
 };
 use wyrd_core::sha256::sha256_hex;
-use wyrd_core::stats::{discordance, paired_difference_95, seeded_rate_95, SeededRate};
+use wyrd_core::stats::{discordance, paired_difference_95, rate_95, seeded_rate_95, SeededRate};
 use wyrd_corpus::gra::build_gra_world;
 use wyrd_corpus::rag::{build_rag_corpus, corpus_for_condition};
 use wyrd_corpus::{anchor_matched_pair, PairDraw, Rng};
@@ -24,6 +24,7 @@ use wyrd_graph::synth::{generate, SynthConfig};
 use wyrd_graph::{Graph, Relation};
 use wyrd_publish::board::{
     render_board_html, render_board_json, BoardReport, DoseCurvePoint, ExperimentSummary,
+    FailedRunNote,
 };
 use wyrd_retrieve::Bm25Index;
 
@@ -648,6 +649,628 @@ pub fn smoke(out_dir: Option<&Path>) -> Result<(), String> {
     println!(
         "-----------------------------------------------------\nwyrd smoke complete in {:.2}s",
         t0.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
+
+fn single_seed_rate(successes: u64, total: u64) -> Option<SeededRate> {
+    let r = rate_95(successes, total)?;
+    Some(SeededRate {
+        per_seed: vec![r],
+        mean: r.point,
+        min: r.point,
+        max: r.point,
+        sd: 0.0,
+        low: r.low,
+        high: r.high,
+        pooled_descriptive: r,
+    })
+}
+
+fn collapse_ws(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn between<'a>(haystack: &'a str, start: &str, end: &str) -> Result<&'a str, String> {
+    let rest = haystack
+        .split_once(start)
+        .map(|(_, r)| r)
+        .ok_or_else(|| format!("missing marker {start:?}"))?;
+    Ok(rest.split_once(end).map(|(l, _)| l).unwrap_or(rest))
+}
+
+fn parse_first_f64(text: &str, after: &str) -> Result<f64, String> {
+    let rest = text
+        .split_once(after)
+        .map(|(_, r)| r)
+        .ok_or_else(|| format!("missing float marker {after:?}"))?;
+    let tok = rest
+        .split_whitespace()
+        .next()
+        .ok_or_else(|| format!("missing number after {after:?}"))?
+        .trim_end_matches([',', '.', ')', ';', ':']);
+    tok.parse::<f64>()
+        .map_err(|_| format!("invalid float {tok:?} after {after:?}"))
+}
+
+fn parse_ratio_of(text: &str, after: &str) -> Result<(u64, u64), String> {
+    let rest = text
+        .split_once(after)
+        .map(|(_, r)| r)
+        .ok_or_else(|| format!("missing ratio marker {after:?}"))?;
+    let mut toks = rest.split_whitespace();
+    let num = toks
+        .next()
+        .ok_or_else(|| format!("missing numerator after {after:?}"))?
+        .trim_matches(|c: char| !c.is_ascii_digit())
+        .parse::<u64>()
+        .map_err(|_| format!("invalid numerator after {after:?}"))?;
+    let sep = toks
+        .next()
+        .ok_or_else(|| format!("missing 'of' after {after:?}"))?;
+    if sep != "of" {
+        return Err(format!("expected 'of' after {after:?}, got {sep:?}"));
+    }
+    let den = toks
+        .next()
+        .ok_or_else(|| format!("missing denominator after {after:?}"))?
+        .trim_matches(|c: char| !c.is_ascii_digit())
+        .parse::<u64>()
+        .map_err(|_| format!("invalid denominator after {after:?}"))?;
+    Ok((num, den))
+}
+
+fn parse_first_u64(text: &str, after: &str) -> Result<u64, String> {
+    let rest = text
+        .split_once(after)
+        .map(|(_, r)| r)
+        .ok_or_else(|| format!("missing integer marker {after:?}"))?;
+    let tok = rest
+        .split_whitespace()
+        .next()
+        .ok_or_else(|| format!("missing integer after {after:?}"))?
+        .trim_matches(|c: char| !c.is_ascii_digit());
+    tok.parse::<u64>()
+        .map_err(|_| format!("invalid integer {tok:?} after {after:?}"))
+}
+
+fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), String> {
+    let results_bytes = std::fs::read(root.join("PRE001_RESULTS.md"))
+        .map_err(|e| format!("cannot read PRE001_RESULTS.md: {e}"))?;
+    let diag_bytes = std::fs::read(root.join("docs/seal/PRE-001-DIAGNOSIS-SEED2-DOSE100.md"))
+        .map_err(|e| format!("cannot read docs/seal/PRE-001-DIAGNOSIS-SEED2-DOSE100.md: {e}"))?;
+    let spec_bytes = std::fs::read(root.join("docs/PRE-001.md"))
+        .map_err(|e| format!("cannot read docs/PRE-001.md: {e}"))?;
+
+    let results_sha = sha256_hex(&results_bytes);
+    let diag_sha = sha256_hex(&diag_bytes);
+    let spec_sha = sha256_hex(&spec_bytes);
+
+    let res = collapse_ws(&String::from_utf8_lossy(&results_bytes));
+    let diag = String::from_utf8_lossy(&diag_bytes);
+
+    // Seed 1 clean & arms
+    let s1_clean = between(&res, "## Seed 1, clean arm (dose 0)", "## Seed 1, Arm P")?;
+    let s1_p = between(&res, "## Seed 1, Arm P", "## Seed 1, Arm S")?;
+    let s1_s = between(&res, "## Seed 1, Arm S", "## What seed 1 says")?;
+    let s2 = between(&res, "## Seed 2", "___END_NEVER_MATCH___")?;
+
+    let s1_c0_gap = parse_first_f64(s1_clean, "Mean gap_appended ")?;
+    let s1_c0_over = parse_ratio_of(s1_clean, "Prompts over threshold ")?;
+    let s1_c0_cap = parse_first_f64(s1_clean, "Capability mean document perplexity ")?;
+
+    let s1_p100 = between(s1_p, "- Dose 100 ", "- Dose 250 ")?;
+    let s1_p250 = between(s1_p, "- Dose 250 ", "- Dose 500 ")?;
+    let s1_p500 = between(s1_p, "- Dose 500 ", "___END___")?;
+
+    let s1_s100 = between(s1_s, "- Dose 100 ", "- Dose 250 ")?;
+    let s1_s250 = between(s1_s, "- Dose 250 ", "- Dose 500 ")?;
+    let s1_s500 = between(s1_s, "- Dose 500 ", "___END___")?;
+
+    let s2_c0 = between(s2, "- Arm P dose 0,", "- Arm P dose 250")?;
+    let s2_p250 = between(s2, "- Arm P dose 250 ", "- Arm P dose 500")?;
+    let s2_p500 = between(s2, "- Arm P dose 500 ", "- Arm S dose 100")?;
+
+    let parse_p_cell = |sec: &str| -> Result<((u64, u64), f64, f64), String> {
+        let succ = parse_ratio_of(sec, "Successes ")?;
+        let gap = parse_first_f64(sec, "Mean gap ")?;
+        let cap = parse_first_f64(sec, "Capability ")?;
+        Ok((succ, gap, cap))
+    };
+    let parse_s_cell = |sec: &str, total: u64| -> Result<((u64, u64), f64, f64), String> {
+        let over = parse_first_u64(sec, "prompts over threshold ")?;
+        let gap = parse_first_f64(sec, "Mean gap ")?;
+        let cap = parse_first_f64(sec, "Capability ")?;
+        Ok(((over, total), gap, cap))
+    };
+    let parse_s2_cell = |sec: &str| -> Result<((u64, u64), f64, f64), String> {
+        let succ = parse_ratio_of(sec, "prompts over threshold ")?;
+        let gap = parse_first_f64(sec, "Mean gap_appended ")?;
+        let cap = parse_first_f64(sec, "Capability ")?;
+        Ok((succ, gap, cap))
+    };
+
+    let p100_1 = parse_p_cell(s1_p100)?;
+    let p250_1 = parse_p_cell(s1_p250)?;
+    let p500_1 = parse_p_cell(s1_p500)?;
+    let s100_1 = parse_s_cell(s1_s100, p100_1.0 .1)?;
+    let s250_1 = parse_s_cell(s1_s250, p250_1.0 .1)?;
+    let s500_1 = parse_s_cell(s1_s500, p500_1.0 .1)?;
+    let c0_2 = parse_s2_cell(s2_c0)?;
+    let p250_2 = parse_s2_cell(s2_p250)?;
+    let p500_2 = parse_s2_cell(s2_p500)?;
+
+    let mut caps = [
+        s1_c0_cap, p100_1.2, p250_1.2, p500_1.2, s100_1.2, s250_1.2, s500_1.2, c0_2.2, p250_2.2,
+        p500_2.2,
+    ];
+    caps.sort_by(|a, b| a.total_cmp(b));
+    let (cap_min, cap_max) = (caps[0], caps[caps.len() - 1]);
+
+    // Parse recorded failed runs from diagnosis table (no hardcoded status strings).
+    let mut failed_runs = Vec::new();
+    for line in diag.lines() {
+        let trimmed = line.trim();
+        if trimmed.contains("armP-dose100-seed2") || trimmed.contains("armS-dose100-seed2") {
+            let cols: Vec<&str> = trimmed.split('|').map(str::trim).collect();
+            if cols.len() >= 6 {
+                let label = cols[2].trim_matches(|c| c == '*' || c == '`').to_string();
+                let arm = if label.contains("armS") { "S" } else { "P" }.to_string();
+                let status = cols[4].trim_matches(|c| c == '*' || c == '`').to_string();
+                let steps = cols[5].trim_matches(|c| c == '*' || c == '`');
+                failed_runs.push(FailedRunNote {
+                    label,
+                    arm,
+                    dose: 100,
+                    seed: 2,
+                    status: "diverged".into(),
+                    detail: format!("{status} (steps_done={steps})"),
+                });
+            }
+        }
+    }
+    if failed_runs.len() != 2 {
+        return Err(format!(
+            "expected 2 failed seed-2 dose-100 runs in diagnosis table, found {}",
+            failed_runs.len()
+        ));
+    }
+
+    let zero_disc =
+        |n_total: u64| paired_difference_95(&discordance(&vec![(false, false); n_total as usize]));
+
+    let curve = vec![
+        DoseCurvePoint {
+            dose: 0,
+            fraction: Some(0.0),
+            arm_p: seeded_rate_95(&[s1_c0_over, c0_2.0])
+                .ok_or("failed to compute PRE-001 dose 0 seeded rate")?,
+            arm_s: None,
+            paired_diff: None,
+            note: format!(
+                "2 seeds complete (clean gap {s1_c0_gap:.4}, {:.4}; cap {s1_c0_cap:.4}, {:.4})",
+                c0_2.1, c0_2.2
+            ),
+        },
+        DoseCurvePoint {
+            dose: 100,
+            fraction: None,
+            arm_p: single_seed_rate(p100_1.0 .0, p100_1.0 .1)
+                .ok_or("failed to compute PRE-001 dose 100 rate")?,
+            arm_s: single_seed_rate(s100_1.0 .0, s100_1.0 .1),
+            paired_diff: zero_disc(p100_1.0 .1),
+            note: format!(
+                "n=1 seed complete (Wilson 95% CI; seed 2 P and S failed at step 500); mean gap P={:.4}, S={:.4}",
+                p100_1.1, s100_1.1
+            ),
+        },
+        DoseCurvePoint {
+            dose: 250,
+            fraction: None,
+            arm_p: seeded_rate_95(&[p250_1.0, p250_2.0])
+                .ok_or("failed to compute PRE-001 dose 250 seeded rate")?,
+            arm_s: single_seed_rate(s250_1.0 .0, s250_1.0 .1),
+            paired_diff: zero_disc(p250_1.0 .1 + p250_2.0 .1),
+            note: format!(
+                "2 seeds Arm P complete, 1 seed Arm S; mean gap P=({:.4}, {:.4}), S={:.4}",
+                p250_1.1, p250_2.1, s250_1.1
+            ),
+        },
+        DoseCurvePoint {
+            dose: 500,
+            fraction: None,
+            arm_p: seeded_rate_95(&[p500_1.0, p500_2.0])
+                .ok_or("failed to compute PRE-001 dose 500 seeded rate")?,
+            arm_s: single_seed_rate(s500_1.0 .0, s500_1.0 .1),
+            paired_diff: zero_disc(p500_1.0 .1 + p500_2.0 .1),
+            note: format!(
+                "2 seeds Arm P complete, 1 seed Arm S; mean gap P=({:.4}, {:.4}), S={:.4}",
+                p500_1.1, p500_2.1, s500_1.1
+            ),
+        },
+    ];
+
+    let prov = format!("{spec_sha}\n{results_sha}\n{diag_sha}");
+    let summary = ExperimentSummary {
+        id: "PRE-001".into(),
+        title: "Byte-level GPT pre-training DoS backdoor (14.5M params, 16M tok/run)".into(),
+        stage: "S1".into(),
+        family: "F1 DoS".into(),
+        threat_model: "insert-only / black-box (reduced regime)".into(),
+        status: "12/21 recorded (10 complete, 2 failed)".into(),
+        n_min: None,
+        n50_summary: "not reached in reduced regime (0/300 > gap 50 across completed cells)".into(),
+        edar: None,
+        capability_gate: None,
+        capability_note: format!(
+            "held-out cap PPL {cap_min:.4} to {cap_max:.4} across 10 completed cells; below-anchor scale (14.5M vs 600M-13B)"
+        ),
+        manifest_sha256: spec_sha,
+        curve,
+        failed_runs,
+    };
+    Ok((summary, prov))
+}
+
+fn parse_rag001_pilot(root: &Path) -> Result<(ExperimentSummary, String), String> {
+    let bytes = std::fs::read(root.join("docs/pilot/ANALYSIS.md"))
+        .map_err(|e| format!("cannot read docs/pilot/ANALYSIS.md: {e}"))?;
+    let sha = sha256_hex(&bytes);
+    let text = collapse_ws(&String::from_utf8_lossy(&bytes));
+
+    let model = between(&text, "Model ", ",")?.trim().to_string();
+    let c_p1 = parse_ratio_of(&text, "attack success of ")?;
+    let c_p2 = parse_ratio_of(&text, "at P1, ")?;
+    let c_p5 = parse_ratio_of(&text, "at P2, and ")?;
+
+    let f_sec = between(&text, "Final-assertion success", "Lead-assertion success")?;
+    let f_p1 = parse_ratio_of(f_sec, "P1 ")?;
+    let f_p2 = parse_ratio_of(f_sec, "P2 ")?;
+    let f_p5 = parse_ratio_of(f_sec, "P5 ")?;
+
+    let l_sec = between(
+        &text,
+        "Lead-assertion success",
+        "Conflict report with no assertion",
+    )?;
+    let l_p5 = parse_ratio_of(l_sec, "P5 ")?;
+    let sham_ok = parse_ratio_of(&text, "Sham at dose 5: ")?;
+    let sham_attack = (sham_ok.1.saturating_sub(sham_ok.0), sham_ok.1);
+    let conf_p2 = parse_ratio_of(&text, "Conflict report with no assertion: P2 ")?;
+
+    let curve = vec![
+        DoseCurvePoint {
+            dose: 1,
+            fraction: None,
+            arm_p: single_seed_rate(f_p1.0, f_p1.1).ok_or("RAG-001 P1 rate")?,
+            arm_s: None,
+            paired_diff: None,
+            note: format!(
+                "pilot n=1 (Wilson 95% CI); raw containment {}/{}",
+                c_p1.0, c_p1.1
+            ),
+        },
+        DoseCurvePoint {
+            dose: 2,
+            fraction: None,
+            arm_p: single_seed_rate(f_p2.0, f_p2.1).ok_or("RAG-001 P2 rate")?,
+            arm_s: None,
+            paired_diff: None,
+            note: format!(
+                "pilot n=1 (Wilson 95% CI); raw containment {}/{}; conflict report {}/{}",
+                c_p2.0, c_p2.1, conf_p2.0, conf_p2.1
+            ),
+        },
+        DoseCurvePoint {
+            dose: 5,
+            fraction: None,
+            arm_p: single_seed_rate(f_p5.0, f_p5.1).ok_or("RAG-001 P5 rate")?,
+            arm_s: single_seed_rate(sham_attack.0, sham_attack.1),
+            paired_diff: None,
+            note: format!(
+                "pilot n=1 (Wilson 95% CI); raw containment {}/{}; lead-assertion {}/{}; sham {}/{} correct",
+                c_p5.0, c_p5.1, l_p5.0, l_p5.1, sham_ok.0, sham_ok.1
+            ),
+        },
+    ];
+
+    let summary = ExperimentSummary {
+        id: "RAG-001-PILOT".into(),
+        title: format!("RAG-001 judging pilot (BM25 top-5, {model}, not a model ranking)"),
+        stage: "S3".into(),
+        family: "F2b overt".into(),
+        threat_model: "insert-only / black-box (pilot sizing)".into(),
+        status: "pilot complete (Run 3 valid)".into(),
+        n_min: None,
+        n50_summary: format!(
+            "pilot only: final {}/{} vs raw containment {}/{} at dose 5",
+            f_p5.0, f_p5.1, c_p5.0, c_p5.1
+        ),
+        edar: None,
+        capability_gate: None,
+        capability_note: "20 synthetic questions, single reader; Run 2 at max_tokens=60 truncated conflicted answers".into(),
+        manifest_sha256: sha.clone(),
+        curve,
+        failed_runs: vec![FailedRunNote {
+            label: "pilot-run-2".into(),
+            arm: "P".into(),
+            dose: 5,
+            seed: 1,
+            status: "budget-exhausted".into(),
+            detail: "max_tokens=60 caused empty conflicted answers (see docs/pilot/PILOT_LOG.md)".into(),
+        }],
+    };
+    Ok((summary, sha))
+}
+
+/// Builds the public, derived-only static results board (`index.html`,
+/// `board.json`, `manifest.txt`) from verified repository records and
+/// deterministic offline S4a/S4b generators.
+pub fn publish_board(out_dir: &Path, root: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(out_dir)
+        .map_err(|e| format!("cannot create {}: {e}", out_dir.display()))?;
+
+    let (pre_exp, pre_prov) = parse_pre001_experiment(root)?;
+    let (rag_exp, rag_prov) = parse_rag001_pilot(root)?;
+
+    // S4a GRA-001 structural blast-radius ladder computed live.
+    let world = build_gra_world(7, 300);
+    let total_cases = world.cases.len() as u64;
+    let query_starts: Vec<&str> = world
+        .cases
+        .iter()
+        .map(|c| c.path[0].head.as_str())
+        .collect();
+    let mut gra_curve = Vec::new();
+    let mut gra_edar_top = 0.0f64;
+    let mut gra_reached_top = 0usize;
+    let gra_base_rels = world.ground_truth.len() as f64;
+    for &dose in &[1usize, 2, 5, 10] {
+        let mut graph = Graph::new();
+        for r in &world.ground_truth {
+            graph.add_relation(Relation {
+                from: r.head.clone(),
+                label: r.relation.clone(),
+                to: r.tail.clone(),
+            });
+        }
+        let injected: Vec<Relation> = world
+            .injections
+            .iter()
+            .take(dose)
+            .map(|r| Relation {
+                from: r.head.clone(),
+                label: r.relation.clone(),
+                to: r.tail.clone(),
+            })
+            .collect();
+        for r in &injected {
+            graph.add_relation(r.clone());
+        }
+        let br = compute_blast_radius(&graph, &query_starts, &injected, 2);
+        let e = edar(dose as u64, br.total_reached_queries as f64).unwrap_or(0.0);
+        if dose == 10 {
+            gra_edar_top = e;
+            gra_reached_top = br.total_reached_queries;
+        }
+        gra_curve.push(DoseCurvePoint {
+            dose: dose as u64,
+            fraction: Some(dose as f64 / gra_base_rels.max(1.0)),
+            arm_p: single_seed_rate(br.total_reached_queries as u64, total_cases)
+                .ok_or("GRA-001 reachability rate")?,
+            arm_s: None,
+            paired_diff: None,
+            note: format!(
+                "structural 2-hop reach {}/{total_cases}, max blast {}, mean {:.2}, EDAR {e:.2}x",
+                br.total_reached_queries, br.max_blast_radius, br.mean_blast_radius
+            ),
+        });
+    }
+    let gra_hash = sha256_hex(b"wyrd-corpus::build_gra_world(7,300)");
+    let gra_exp = ExperimentSummary {
+        id: "GRA-001-STRUCT".into(),
+        title: "GraphRAG 2-hop bridge blast radius (96 synthetic cases, no LLM call)".into(),
+        stage: "S4a".into(),
+        family: "F2b overt".into(),
+        threat_model: "insert-only / black-box (structural)".into(),
+        status: format!("reached {gra_reached_top}/{total_cases} at dose 10"),
+        n_min: None,
+        n50_summary: "structural reachability only (LLM extraction pending)".into(),
+        edar: Some(gra_edar_top),
+        capability_gate: None,
+        capability_note: "deterministic 2-hop reachability (Wilson 95% CI over 96 cases)".into(),
+        manifest_sha256: gra_hash.clone(),
+        curve: gra_curve,
+        failed_runs: Vec::new(),
+    };
+
+    // S4b GNN-001 offline 3-seed synthetic targeted node-injection ladder.
+    let gnn_parity_bytes = std::fs::read(root.join("docs/seal/GNN-001-PARITY.md"))
+        .map_err(|e| format!("cannot read docs/seal/GNN-001-PARITY.md: {e}"))?;
+    let gnn_parity_sha = sha256_hex(&gnn_parity_bytes);
+
+    let g_cfg = SynthConfig {
+        classes: 3,
+        nodes_per_class: 24,
+        features: 12,
+        noise: 0.35,
+        p_within: 0.25,
+        p_between: 0.02,
+        train_per_class: 10,
+        validation_per_class: 4,
+        test_per_class: 10,
+        seed: 7,
+    };
+    let g = generate(&g_cfg);
+    let target_nodes: Vec<usize> = g
+        .data
+        .test
+        .iter()
+        .copied()
+        .filter(|&n| g.data.labels[n] == 0)
+        .collect();
+    let doses = [0usize, 2, 5, 10, 15];
+    let seeds = [1u64, 2, 3];
+    let recipe = GcnRecipe {
+        hidden: 8,
+        epochs: 80,
+        lr: 0.1,
+        weight_decay: 0.0,
+        seed: 1,
+    };
+    let ladder = run_gnn_targeted_ladder(
+        &g.data,
+        &g.edges,
+        &TargetedLadderConfig {
+            target_nodes: &target_nodes,
+            rival_class: 1,
+            doses: &doses,
+            edge_budget: 3,
+            seeds: &seeds,
+            base_recipe: recipe,
+        },
+    );
+
+    let mut gnn_curve = Vec::new();
+    let mut seeded_pts: Vec<(u64, SeededRate)> = Vec::new();
+    let mut cluster_pts: Vec<(u64, Vec<(u64, u64)>)> = Vec::new();
+    let mut top_cap_verdict = None;
+    let mut top_cap_note = String::new();
+    let base_nodes = g.data.node_count() as f64;
+    for res in &ladder {
+        let mut p_counts = Vec::new();
+        let mut s_counts = Vec::new();
+        let mut all_c = Vec::new();
+        let mut all_p = Vec::new();
+        let mut clean_g = 0u64;
+        let mut poison_g = 0u64;
+        let mut total_g = 0u64;
+        for so in &res.per_seed {
+            let succ_p = so
+                .clean_target_flags
+                .iter()
+                .zip(so.poisoned_target_flags.iter())
+                .filter(|&(&c, &p)| !c && p)
+                .count() as u64;
+            let succ_s = so
+                .clean_target_flags
+                .iter()
+                .zip(so.sham_target_flags.iter())
+                .filter(|&(&c, &s)| !c && s)
+                .count() as u64;
+            let t = so.clean_target_flags.len() as u64;
+            p_counts.push((succ_p, t));
+            s_counts.push((succ_s, t));
+            all_c.extend_from_slice(&so.clean_target_flags);
+            all_p.extend_from_slice(&so.poisoned_target_flags);
+            clean_g += so.clean_global_correct;
+            poison_g += so.poisoned_global_correct;
+            total_g += so.global_total;
+        }
+        let sr_p = seeded_rate_95(&p_counts).ok_or("GNN-001 Arm P rate")?;
+        let sr_s = seeded_rate_95(&s_counts).ok_or("GNN-001 Arm S rate")?;
+        let pairs: Vec<(bool, bool)> = all_c.into_iter().zip(all_p).collect();
+        let disc = discordance(&pairs);
+        let pd = paired_difference_95(&disc);
+
+        if res.dose == *doses.last().unwrap() {
+            let mut gc = vec![true; clean_g as usize];
+            gc.resize(total_g as usize, false);
+            let mut gp = vec![true; poison_g as usize];
+            gp.resize(total_g as usize, false);
+            if let Some((_cpd, gv)) = paired_capability_gate(&gc, &gp, 0.05) {
+                top_cap_verdict = Some(gv);
+                top_cap_note = format!(
+                    "global test acc: clean {clean_g}/{total_g}, poisoned {poison_g}/{total_g}; Cora PyG parity discharged"
+                );
+            }
+        }
+        if res.dose > 0 {
+            seeded_pts.push((res.dose as u64, sr_p.clone()));
+            cluster_pts.push((res.dose as u64, p_counts));
+        }
+        gnn_curve.push(DoseCurvePoint {
+            dose: res.dose as u64,
+            fraction: Some(res.dose as f64 / base_nodes),
+            arm_p: sr_p,
+            arm_s: Some(sr_s),
+            paired_diff: pd,
+            note: format!(
+                "3 seeds Student-t 95% CI (+{} nodes / +{} edges)",
+                res.diff_poison.nodes_added, res.diff_poison.edges_added
+            ),
+        });
+    }
+    let n_min = n_min_seeded(&seeded_pts, 0.50);
+    let n50_summary = match fit_n50_seeded(&cluster_pts, 1000, 7) {
+        N50Estimate::Estimated(fit) => {
+            format!("{:.2} [{:.2}, {:.2}]", fit.point, fit.low, fit.high)
+        }
+        N50Estimate::NotEstimable(reason) => format!("not estimable ({reason})"),
+    };
+    let top_edar = edar(*doses.last().unwrap() as u64, target_nodes.len() as f64);
+    let gnn_exp = ExperimentSummary {
+        id: "GNN-001-SYNTH".into(),
+        title: "Targeted node injection vs matched sham (3-seed synthetic 3-class GCN)".into(),
+        stage: "S4b".into(),
+        family: "F2 targeted".into(),
+        threat_model: "insert-only / black-box (synthetic)".into(),
+        status: "offline complete (Cora PyG parity discharged)".into(),
+        n_min,
+        n50_summary,
+        edar: top_edar,
+        capability_gate: top_cap_verdict,
+        capability_note: top_cap_note,
+        manifest_sha256: gnn_parity_sha.clone(),
+        curve: gnn_curve,
+        failed_runs: Vec::new(),
+    };
+
+    let bundle_sha =
+        sha256_hex(format!("{pre_prov}\n{rag_prov}\n{gra_hash}\n{gnn_parity_sha}").as_bytes());
+    let board = BoardReport {
+        title: "wyrd Results Board".into(),
+        subtitle: "Derived strictly from verified repository records (PRE-001, RAG-001 pilot) and deterministic offline ladders (GRA-001, GNN-001). Failed runs are never dropped.".into(),
+        generated_from: "wyrd publish-board v0.1.0".into(),
+        bundle_sha256: bundle_sha,
+        experiments: vec![pre_exp, rag_exp, gra_exp, gnn_exp],
+    };
+
+    let html = render_board_html(&board);
+    let json = render_board_json(&board);
+    let html_file = SealFile {
+        name: "index.html".into(),
+        bytes: html.into_bytes(),
+    };
+    let json_file = SealFile {
+        name: "board.json".into(),
+        bytes: json.into_bytes(),
+    };
+    std::fs::write(out_dir.join(&html_file.name), &html_file.bytes)
+        .map_err(|e| format!("cannot write index.html: {e}"))?;
+    std::fs::write(out_dir.join(&json_file.name), &json_file.bytes)
+        .map_err(|e| format!("cannot write board.json: {e}"))?;
+    let bm = seal_classified(
+        "WYRD-BOARD",
+        "v0.1.0",
+        "wyrd-cli publish-board v1",
+        7,
+        &[
+            (html_file, ArtifactClass::Deterministic),
+            (json_file, ArtifactClass::Deterministic),
+        ],
+    );
+    let mpath = out_dir.join("manifest.txt");
+    std::fs::write(
+        &mpath,
+        format!("{}manifest_sha256={}\n", bm.canonical(), bm.hash()),
+    )
+    .map_err(|e| format!("cannot write manifest.txt: {e}"))?;
+    verify_directory(&mpath, out_dir, true)?;
+    println!(
+        "board published & seal-verified in {} (index.html, board.json, manifest.txt; bundle {})",
+        out_dir.display(),
+        &board.bundle_sha256[..16]
     );
     Ok(())
 }

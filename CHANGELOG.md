@@ -29,11 +29,13 @@ First public benchmark release moving `wyrd` past its charter phase into a verif
 - **Developer experience & forensic CLI (`wyrd-cli`)**:
   - `wyrd doctor`: read-only preflight verifying the sealed `docs/PRE-001.md` hash (`53f1b3bd...`), FIPS SHA-256, `SplitMix64` replay, seal tamper guard, `Arm S` byte equality, BM25 determinism, GCN backprop gradients (`1.85e-9`), and 100% Rust language ledger.
   - `wyrd smoke [--out <dir>]`: zero-key ~7s end-to-end offline demo (seal check, S3 BM25 takeover, S4a 96-case blast radius & EDAR, S4b 3-seed targeted GNN ladder, and seal-verified HTML/SVG board output).
+  - `wyrd publish-board <out-dir> [--root <path>]`: builds the public derived-only GitHub Pages results board (`index.html`, `board.json`, `manifest.txt`) by parsing verified records (`PRE001_RESULTS.md`, `docs/seal/PRE-001-DIAGNOSIS-SEED2-DOSE100.md`, `docs/pilot/ANALYSIS.md`) and executing the deterministic offline S4a/S4b ladders.
   - `wyrd pre001-diagnose <ladder-dir>` and `wyrd pre001-analyze <ladder-dir>` for forensic divergence classification and derived-only paired ladder aggregation.
   - Full `--help` and `--version` output.
-- **Documentation & Governance**:
-  - Rewrote `README.md` around verified findings (`PRE-001` 12/21 progress & honest `seed 2` dose-100 failures, `RAG-001` pilot measurement traps, `GNN-001` Cora parity discharge) and 60-second quickstart.
-  - Added `docs/METHODOLOGY.md`, `docs/TAXONOMY.md`, `docs/THREAT_MODEL.md`, `docs/CLAIMS.md`, `docs/GOVERNANCE.md`, `docs/REPRODUCIBILITY.md`, `docs/RESULTS_SITE_PLAN.md`, `docs/seal/PRE-001-DIAGNOSIS-SEED2-DOSE100.md`, `CONTRIBUTING.md`, and `SECURITY.md`.
+- **Documentation, Governance & Community Health**:
+  - Rewrote `README.md` around verified findings (`PRE-001` 12/21 progress & honest `seed 2` dose-100 failures, `RAG-001` pilot measurement traps, `GNN-001` Cora parity discharge), Mermaid architecture diagram, live board badge, and 60-second quickstart.
+  - Added `docs/METHODOLOGY.md`, `docs/TAXONOMY.md`, `docs/THREAT_MODEL.md`, `docs/CLAIMS.md`, `docs/GOVERNANCE.md`, `docs/REPRODUCIBILITY.md`, `docs/RESULTS_SITE_PLAN.md`, `docs/seal/PRE-001-DIAGNOSIS-SEED2-DOSE100.md`, `docs/seal/GNN-001-PARITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CITATION.cff`, PR/issue templates, and `.github/dependabot.yml`.
+  - Added `.github/workflows/pages.yml` to build, seal-verify, and deploy the derived-only static results board to GitHub Pages.
 
 ### Changed
 - Optimized `candle-core`, `candle-nn`, and `gemm*` dependencies at `opt-level = 3` in `[profile.dev]`, cutting full debug test time dramatically without touching release behavior.

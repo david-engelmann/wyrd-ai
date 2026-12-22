@@ -94,6 +94,7 @@ fn help_and_version_list_current_surface() {
         "verify",
         "doctor",
         "smoke",
+        "publish-board",
         "pre001-pack",
         "pre001-ladder",
         "pre001-run-one",
@@ -155,5 +156,61 @@ fn smoke_writes_and_verifies_offline_board_bundle() {
     assert!(stdout.contains("wyrd smoke complete"));
     let html = std::fs::read_to_string(dir.join("board.html")).unwrap();
     assert!(html.contains("<svg viewBox="));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn publish_board_writes_and_verifies_site_bundle() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap();
+    let dir = std::env::temp_dir().join(format!("wyrd-cli-board-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let out = wyrd()
+        .args([
+            "publish-board",
+            dir.to_str().unwrap(),
+            "--root",
+            root.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "publish-board failed:\n{}\n{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(dir.join("index.html").is_file());
+    assert!(dir.join("board.json").is_file());
+    assert!(dir.join("manifest.txt").is_file());
+    let html = std::fs::read_to_string(dir.join("index.html")).unwrap();
+    for needle in [
+        "PRE-001",
+        "RAG-001-PILOT",
+        "GRA-001-STRUCT",
+        "GNN-001-SYNTH",
+        "armP-dose100-seed2",
+        "armS-dose100-seed2",
+        "Verified Dose Points",
+        "<svg viewBox=",
+    ] {
+        assert!(html.contains(needle), "board HTML missing {needle}");
+    }
+    let verify_out = wyrd()
+        .args([
+            "verify",
+            dir.join("manifest.txt").to_str().unwrap(),
+            dir.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        verify_out.status.success(),
+        "verify failed on published board: {}",
+        String::from_utf8_lossy(&verify_out.stderr)
+    );
     std::fs::remove_dir_all(&dir).ok();
 }
