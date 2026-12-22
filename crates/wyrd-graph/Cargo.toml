@@ -1,7 +1,11 @@
 [package]
 name = "wyrd-graph"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Zero-dependency graph and GNN engine for wyrd: k-hop blast radius, pure-Rust 2-layer GCN, Planetoid loader, and poisoning ladders."
 
 [dependencies]

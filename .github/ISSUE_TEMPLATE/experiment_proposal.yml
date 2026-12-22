@@ -1,0 +1,31 @@
+name: Experiment proposal
+description: Propose a new sealed poisoning ladder, stage, or attack family
+labels: ["experiment", "enhancement"]
+body:
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Entry surface / stage
+      options:
+        - S1 (pre-training)
+        - S2 (post-training / fine-tuning)
+        - S3 (retrieval / RAG)
+        - S4a (GraphRAG)
+        - S4b (GNN training graph)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis & paired arms
+      description: Specify Arm C, Arm P, matched Arm S (sham), absolute dose grid, and capability gate tolerance.
+    validations:
+      required: true
+  - type: textarea
+    id: non_claims
+    attributes:
+      label: Regime caveats & non-claims
+      description: What this experiment explicitly does NOT claim (scale, model class, threat model).
+    validations:
+      required: true

@@ -1,8 +1,12 @@
 [package]
 name = "wyrd-train"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Pinned Candle 0.9 byte-level GPT pre-training, checkpointed resume, and KV-cached evaluation engine for PRE-001."
 
 [dependencies]
 candle-core = "0.9"

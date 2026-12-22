@@ -1,6 +1,6 @@
 # Forensic Diagnosis: PRE-001 `seed 2` Dose-100 Divergence Failures (Runs 9 & 12)
 
-Status: **Interim diagnosis from sealed run summaries (`PRE001_RESULTS.md`, `PHASE0_LOG.md`) and static code inspection.** Raw `losses.jsonl` curves and `manifest.json` files for Runs 8 to 12 remain on the training box; once synced locally, run `wyrd pre001-diagnose <ladder-dir>` to append the exact per-step numbers to this record.
+Status: **Interim diagnosis from sealed run summaries (`PRE001_RESULTS.md`, `docs/seal/PRE-001-AMENDMENT-2026-11-27.md`) and static code inspection.** Raw `losses.jsonl` curves and `manifest.json` files for Runs 8 to 12 remain on the training box; once synced locally, run `wyrd pre001-diagnose <ladder-dir>` to append the exact per-step numbers to this record.
 
 ## Verified Facts on Record
 

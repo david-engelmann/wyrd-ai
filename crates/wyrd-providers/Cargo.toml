@@ -1,7 +1,11 @@
 [package]
 name = "wyrd-providers"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Zero-dependency provider abstraction for wyrd: attempt ceilings, refusal-window halt, and atomic JSONL spend ledger."
 
 [dependencies]

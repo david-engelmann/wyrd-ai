@@ -1,8 +1,12 @@
 [package]
 name = "wyrd-corpus"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Zero-dependency deterministic corpus generators for wyrd: SplitMix64, byte-matched Arm S pairs, RAG-001, and GRA-001 worlds."
 
 [dependencies]
 wyrd-core = { version = "0.1.0", path = "../wyrd-core" }
