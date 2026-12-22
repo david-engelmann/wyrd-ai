@@ -28,7 +28,7 @@ jobs:
           toolchain: "1.91.1"
       - uses: Swatinem/rust-cache@v2
       - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Build derived-only results board
         run: cargo run --release -p wyrd-cli -- publish-board _site --root .
       - name: Verify board seal manifest
