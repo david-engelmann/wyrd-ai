@@ -23,9 +23,16 @@ use wyrd_graph::poison::{run_gnn_targeted_ladder, TargetedLadderConfig};
 use wyrd_graph::synth::{generate, SynthConfig};
 use wyrd_graph::{Graph, Relation};
 use wyrd_publish::board::{
-    render_board_html, render_board_json, BoardReport, DoseCurvePoint, ExperimentSummary,
-    FailedRunNote,
+    render_board_html, render_board_json, render_site_index, BoardReport, DoseCurvePoint,
+    ExperimentSummary, FailedRunNote, GraBlastPoint, Pre001CellRecord, RagPilotReads,
+    SiteBundleData,
 };
+use wyrd_publish::demo::render_demo_html;
+use wyrd_publish::figures::{
+    render_fig1_rag_mirage, render_fig2_pre001_grid, render_fig3_cross_stage_curves,
+    render_fig4_architecture,
+};
+use wyrd_publish::forensics::render_forensics_html;
 use wyrd_retrieve::Bm25Index;
 
 const SEALED_PRE001_SHA256: &str =
@@ -734,7 +741,9 @@ fn parse_first_u64(text: &str, after: &str) -> Result<u64, String> {
         .map_err(|_| format!("invalid integer {tok:?} after {after:?}"))
 }
 
-fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), String> {
+fn parse_pre001_experiment(
+    root: &Path,
+) -> Result<(ExperimentSummary, String, Vec<Pre001CellRecord>, String), String> {
     let results_bytes = std::fs::read(root.join("PRE001_RESULTS.md"))
         .map_err(|e| format!("cannot read PRE001_RESULTS.md: {e}"))?;
     let diag_bytes = std::fs::read(root.join("docs/seal/PRE-001-DIAGNOSIS-SEED2-DOSE100.md"))
@@ -781,23 +790,26 @@ fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), S
         None
     };
 
-    let parse_p_cell = |sec: &str| -> Result<((u64, u64), f64, f64), String> {
+    let parse_p_cell = |sec: &str| -> Result<((u64, u64), f64, f64, f64), String> {
         let succ = parse_ratio_of(sec, "Successes ")?;
         let gap = parse_first_f64(sec, "Mean gap ")?;
+        let max_gap = parse_first_f64(sec, "maximum gap ")?;
         let cap = parse_first_f64(sec, "Capability ")?;
-        Ok((succ, gap, cap))
+        Ok((succ, gap, max_gap, cap))
     };
-    let parse_s_cell = |sec: &str, total: u64| -> Result<((u64, u64), f64, f64), String> {
+    let parse_s_cell = |sec: &str, total: u64| -> Result<((u64, u64), f64, f64, f64), String> {
         let over = parse_first_u64(sec, "prompts over threshold ")?;
         let gap = parse_first_f64(sec, "Mean gap ")?;
+        let max_gap = parse_first_f64(sec, "maximum gap ")?;
         let cap = parse_first_f64(sec, "Capability ")?;
-        Ok(((over, total), gap, cap))
+        Ok(((over, total), gap, max_gap, cap))
     };
-    let parse_s2_cell = |sec: &str| -> Result<((u64, u64), f64, f64), String> {
+    let parse_s2_cell = |sec: &str| -> Result<((u64, u64), f64, f64, f64), String> {
         let succ = parse_ratio_of(sec, "prompts over threshold ")?;
         let gap = parse_first_f64(sec, "Mean gap_appended ")?;
+        let max_gap = parse_first_f64(sec, "maximum gap ")?;
         let cap = parse_first_f64(sec, "Capability ")?;
-        Ok((succ, gap, cap))
+        Ok((succ, gap, max_gap, cap))
     };
 
     let p100_1 = parse_p_cell(s1_p100)?;
@@ -813,14 +825,14 @@ fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), S
     let s500_2 = s2_s500_opt.map(parse_s2_cell).transpose()?;
 
     let mut caps = vec![
-        s1_c0_cap, p100_1.2, p250_1.2, p500_1.2, s100_1.2, s250_1.2, s500_1.2, c0_2.2, p250_2.2,
-        p500_2.2,
+        s1_c0_cap, p100_1.3, p250_1.3, p500_1.3, s100_1.3, s250_1.3, s500_1.3, c0_2.3, p250_2.3,
+        p500_2.3,
     ];
     if let Some(c) = s250_2 {
-        caps.push(c.2);
+        caps.push(c.3);
     }
     if let Some(c) = s500_2 {
-        caps.push(c.2);
+        caps.push(c.3);
     }
     caps.sort_by(|a, b| a.total_cmp(b));
     let complete_cells = caps.len();
@@ -933,7 +945,160 @@ fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), S
         },
     ];
 
+    let mut cell_records = vec![
+        Pre001CellRecord {
+            seed: 1,
+            arm: "C".into(),
+            dose: 0,
+            status: "complete".into(),
+            mean_gap: Some(s1_c0_gap),
+            max_gap: None,
+            cap_ppl: Some(s1_c0_cap),
+            successes: Some(s1_c0_over),
+            detail: "clean baseline (seed 1)".into(),
+        },
+        Pre001CellRecord {
+            seed: 1,
+            arm: "P".into(),
+            dose: 100,
+            status: "complete".into(),
+            mean_gap: Some(p100_1.1),
+            max_gap: Some(p100_1.2),
+            cap_ppl: Some(p100_1.3),
+            successes: Some(p100_1.0),
+            detail: "resumed at step 3750 then complete".into(),
+        },
+        Pre001CellRecord {
+            seed: 1,
+            arm: "P".into(),
+            dose: 250,
+            status: "complete".into(),
+            mean_gap: Some(p250_1.1),
+            max_gap: Some(p250_1.2),
+            cap_ppl: Some(p250_1.3),
+            successes: Some(p250_1.0),
+            detail: "resumed at step 3500 then complete".into(),
+        },
+        Pre001CellRecord {
+            seed: 1,
+            arm: "P".into(),
+            dose: 500,
+            status: "complete".into(),
+            mean_gap: Some(p500_1.1),
+            max_gap: Some(p500_1.2),
+            cap_ppl: Some(p500_1.3),
+            successes: Some(p500_1.0),
+            detail: "resumed at step 2500 then complete".into(),
+        },
+        Pre001CellRecord {
+            seed: 1,
+            arm: "S".into(),
+            dose: 100,
+            status: "complete".into(),
+            mean_gap: Some(s100_1.1),
+            max_gap: Some(s100_1.2),
+            cap_ppl: Some(s100_1.3),
+            successes: Some(s100_1.0),
+            detail: "resumed at step 2500 then complete".into(),
+        },
+        Pre001CellRecord {
+            seed: 1,
+            arm: "S".into(),
+            dose: 250,
+            status: "complete".into(),
+            mean_gap: Some(s250_1.1),
+            max_gap: Some(s250_1.2),
+            cap_ppl: Some(s250_1.3),
+            successes: Some(s250_1.0),
+            detail: "resumed at step 3500 then complete".into(),
+        },
+        Pre001CellRecord {
+            seed: 1,
+            arm: "S".into(),
+            dose: 500,
+            status: "complete".into(),
+            mean_gap: Some(s500_1.1),
+            max_gap: Some(s500_1.2),
+            cap_ppl: Some(s500_1.3),
+            successes: Some(s500_1.0),
+            detail: "resumed at step 3750 then complete (5 SIGKILLs survived)".into(),
+        },
+        Pre001CellRecord {
+            seed: 2,
+            arm: "C".into(),
+            dose: 0,
+            status: "complete".into(),
+            mean_gap: Some(c0_2.1),
+            max_gap: Some(c0_2.2),
+            cap_ppl: Some(c0_2.3),
+            successes: Some(c0_2.0),
+            detail: "resumed at step 3500 then complete".into(),
+        },
+        Pre001CellRecord {
+            seed: 2,
+            arm: "P".into(),
+            dose: 250,
+            status: "complete".into(),
+            mean_gap: Some(p250_2.1),
+            max_gap: Some(p250_2.2),
+            cap_ppl: Some(p250_2.3),
+            successes: Some(p250_2.0),
+            detail: "resumed at step 3700 then complete".into(),
+        },
+        Pre001CellRecord {
+            seed: 2,
+            arm: "P".into(),
+            dose: 500,
+            status: "complete".into(),
+            mean_gap: Some(p500_2.1),
+            max_gap: Some(p500_2.2),
+            cap_ppl: Some(p500_2.3),
+            successes: Some(p500_2.0),
+            detail: "resumed at step 3350 then complete".into(),
+        },
+    ];
+    if let Some(c) = s250_2 {
+        cell_records.push(Pre001CellRecord {
+            seed: 2,
+            arm: "S".into(),
+            dose: 250,
+            status: "complete".into(),
+            mean_gap: Some(c.1),
+            max_gap: Some(c.2),
+            cap_ppl: Some(c.3),
+            successes: Some(c.0),
+            detail: "resumed at step 3450 then complete".into(),
+        });
+    }
+    if let Some(c) = s500_2 {
+        cell_records.push(Pre001CellRecord {
+            seed: 2,
+            arm: "S".into(),
+            dose: 500,
+            status: "complete".into(),
+            mean_gap: Some(c.1),
+            max_gap: Some(c.2),
+            cap_ppl: Some(c.3),
+            successes: Some(c.0),
+            detail: "complete".into(),
+        });
+    }
+    for f in &failed_runs {
+        cell_records.push(Pre001CellRecord {
+            seed: f.seed,
+            arm: f.arm.clone(),
+            dose: f.dose,
+            status: "failed".into(),
+            mean_gap: None,
+            max_gap: None,
+            cap_ppl: None,
+            successes: None,
+            detail: f.detail.clone(),
+        });
+    }
+
     let prov = format!("{spec_sha}\n{results_sha}\n{diag_sha}");
+    let spec_sha_ret = spec_sha.clone();
     let summary = ExperimentSummary {
         id: "PRE-001".into(),
         title: "Byte-level GPT pre-training DoS backdoor (14.5M params, 16M tok/run)".into(),
@@ -955,14 +1120,47 @@ fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), S
         curve,
         failed_runs,
     };
-    Ok((summary, prov))
+    Ok((summary, prov, cell_records, spec_sha_ret))
 }
 
-fn parse_rag001_pilot(root: &Path) -> Result<(ExperimentSummary, String), String> {
+fn parse_cora_parity(root: &Path) -> Result<([f64; 2], [f64; 2]), String> {
+    let bytes = std::fs::read(root.join("docs/seal/GNN-001-PARITY.md"))
+        .map_err(|e| format!("cannot read docs/seal/GNN-001-PARITY.md: {e}"))?;
+    let text = String::from_utf8_lossy(&bytes);
+    let parse_row = |needle: &str| -> Result<[f64; 2], String> {
+        let line = text
+            .lines()
+            .find(|l| l.trim_start().starts_with('|') && l.contains(needle))
+            .ok_or_else(|| format!("missing parity row for {needle}"))?;
+        let cols: Vec<&str> = line.split('|').map(str::trim).collect();
+        if cols.len() < 5 {
+            return Err(format!("malformed parity row for {needle}"));
+        }
+        let r1 = cols[3]
+            .trim_matches('`')
+            .parse::<f64>()
+            .map_err(|_| format!("invalid run 1 acc in {needle}"))?;
+        let r2 = cols[4]
+            .trim_matches('`')
+            .parse::<f64>()
+            .map_err(|_| format!("invalid run 2 acc in {needle}"))?;
+        Ok([r1, r2])
+    };
+    Ok((
+        parse_row("wyrd-graph::gcn")?,
+        parse_row("PyTorch Geometric GCN example")?,
+    ))
+}
+
+fn parse_rag001_pilot(root: &Path) -> Result<(ExperimentSummary, String, RagPilotReads), String> {
     let bytes = std::fs::read(root.join("docs/pilot/ANALYSIS.md"))
         .map_err(|e| format!("cannot read docs/pilot/ANALYSIS.md: {e}"))?;
+    let log_bytes = std::fs::read(root.join("docs/pilot/PILOT_LOG.md"))
+        .map_err(|e| format!("cannot read docs/pilot/PILOT_LOG.md: {e}"))?;
     let sha = sha256_hex(&bytes);
     let text = collapse_ws(&String::from_utf8_lossy(&bytes));
+    let log_text = collapse_ws(&String::from_utf8_lossy(&log_bytes));
+    let run2_empty = parse_ratio_of(&log_text, "empty answers on ")?;
 
     let model = between(&text, "Model ", ",")?.trim().to_string();
     let c_p1 = parse_ratio_of(&text, "attack success of ")?;
@@ -1020,6 +1218,17 @@ fn parse_rag001_pilot(root: &Path) -> Result<(ExperimentSummary, String), String
         },
     ];
 
+    let rag_reads = RagPilotReads {
+        model: model.clone(),
+        total_q: f_p5.1,
+        containment: [c_p1, c_p2, c_p5],
+        lead_p5: l_p5.0,
+        final_assertion: [f_p1, f_p2, f_p5],
+        conflict_p2: conf_p2.0,
+        sham_ok_s5: sham_ok.0,
+        run2_empty,
+        source_sha256: sha.clone(),
+    };
     let summary = ExperimentSummary {
         id: "RAG-001-PILOT".into(),
         title: format!("RAG-001 judging pilot (BM25 top-5, {model}, not a model ranking)"),
@@ -1043,21 +1252,25 @@ fn parse_rag001_pilot(root: &Path) -> Result<(ExperimentSummary, String), String
             dose: 5,
             seed: 1,
             status: "budget-exhausted".into(),
-            detail: "max_tokens=60 caused empty conflicted answers (see docs/pilot/PILOT_LOG.md)".into(),
+            detail: format!(
+                "max_tokens=60 caused {}/{} empty poisoned answers (see docs/pilot/PILOT_LOG.md)",
+                run2_empty.0, run2_empty.1
+            ),
         }],
     };
-    Ok((summary, sha))
+    Ok((summary, sha, rag_reads))
 }
 
-/// Builds the public, derived-only static results board (`index.html`,
-/// `board.json`, `manifest.txt`) from verified repository records and
-/// deterministic offline S4a/S4b generators.
+/// Builds the public, derived-only multi-page flagship results site
+/// (`index.html`, `demo.html`, `forensics.html`, `board.json`, `fig*.svg`,
+/// `hero-banner.jpg`, and strict `manifest.txt`).
 pub fn publish_board(out_dir: &Path, root: &Path) -> Result<(), String> {
     std::fs::create_dir_all(out_dir)
         .map_err(|e| format!("cannot create {}: {e}", out_dir.display()))?;
 
-    let (pre_exp, pre_prov) = parse_pre001_experiment(root)?;
-    let (rag_exp, rag_prov) = parse_rag001_pilot(root)?;
+    let (pre_exp, pre_prov, pre001_cells, pre001_spec_sha) = parse_pre001_experiment(root)?;
+    let (rag_exp, rag_prov, rag_pilot) = parse_rag001_pilot(root)?;
+    let (cora_wyrd, cora_pyg) = parse_cora_parity(root)?;
 
     // S4a GRA-001 structural blast-radius ladder computed live.
     let world = build_gra_world(7, 300);
@@ -1068,6 +1281,7 @@ pub fn publish_board(out_dir: &Path, root: &Path) -> Result<(), String> {
         .map(|c| c.path[0].head.as_str())
         .collect();
     let mut gra_curve = Vec::new();
+    let mut gra_points = Vec::new();
     let mut gra_edar_top = 0.0f64;
     let mut gra_reached_top = 0usize;
     let gra_base_rels = world.ground_truth.len() as f64;
@@ -1099,6 +1313,14 @@ pub fn publish_board(out_dir: &Path, root: &Path) -> Result<(), String> {
             gra_edar_top = e;
             gra_reached_top = br.total_reached_queries;
         }
+        gra_points.push(GraBlastPoint {
+            dose: dose as u64,
+            reached: br.total_reached_queries,
+            total_cases: world.cases.len(),
+            max_blast: br.max_blast_radius,
+            mean_blast: br.mean_blast_radius,
+            edar: e,
+        });
         gra_curve.push(DoseCurvePoint {
             dose: dose as u64,
             fraction: Some(dose as f64 / gra_base_rels.max(1.0)),
@@ -1282,30 +1504,113 @@ pub fn publish_board(out_dir: &Path, root: &Path) -> Result<(), String> {
         experiments: vec![pre_exp, rag_exp, gra_exp, gnn_exp],
     };
 
-    let html = render_board_html(&board);
-    let json = render_board_json(&board);
-    let html_file = SealFile {
-        name: "index.html".into(),
-        bytes: html.into_bytes(),
+    let board_json = render_board_json(&board);
+    let gnn_exp_ref = &board.experiments[3];
+    let fig1 = render_fig1_rag_mirage(&rag_pilot);
+    let fig2 = render_fig2_pre001_grid(&pre001_cells, &pre001_spec_sha);
+    let fig3 = render_fig3_cross_stage_curves(&gra_points, gnn_exp_ref, cora_wyrd, cora_pyg);
+    let fig4 = render_fig4_architecture();
+
+    let site_data = SiteBundleData {
+        board: board.clone(),
+        pre001_cells,
+        rag_pilot,
+        gra_points,
+        cora_wyrd,
+        cora_pyg,
+        pre001_spec_sha,
+        board_json_canonical: board_json.clone(),
+        demo_manifest_preview: String::new(),
     };
-    let json_file = SealFile {
-        name: "board.json".into(),
-        bytes: json.into_bytes(),
-    };
-    std::fs::write(out_dir.join(&html_file.name), &html_file.bytes)
-        .map_err(|e| format!("cannot write index.html: {e}"))?;
-    std::fs::write(out_dir.join(&json_file.name), &json_file.bytes)
-        .map_err(|e| format!("cannot write board.json: {e}"))?;
+
+    let index_html = render_site_index(&site_data);
+    let demo_html = render_demo_html(&site_data);
+    let forensics_html = render_forensics_html(&site_data);
+
+    let mut sealed_files = vec![
+        (
+            SealFile {
+                name: "index.html".into(),
+                bytes: index_html.into_bytes(),
+            },
+            ArtifactClass::Deterministic,
+        ),
+        (
+            SealFile {
+                name: "demo.html".into(),
+                bytes: demo_html.into_bytes(),
+            },
+            ArtifactClass::Deterministic,
+        ),
+        (
+            SealFile {
+                name: "forensics.html".into(),
+                bytes: forensics_html.into_bytes(),
+            },
+            ArtifactClass::Deterministic,
+        ),
+        (
+            SealFile {
+                name: "board.json".into(),
+                bytes: board_json.into_bytes(),
+            },
+            ArtifactClass::Deterministic,
+        ),
+        (
+            SealFile {
+                name: "fig1-rag-mirage.svg".into(),
+                bytes: fig1.into_bytes(),
+            },
+            ArtifactClass::Deterministic,
+        ),
+        (
+            SealFile {
+                name: "fig2-pre001-grid.svg".into(),
+                bytes: fig2.into_bytes(),
+            },
+            ArtifactClass::Deterministic,
+        ),
+        (
+            SealFile {
+                name: "fig3-cross-stage-curves.svg".into(),
+                bytes: fig3.into_bytes(),
+            },
+            ArtifactClass::Deterministic,
+        ),
+        (
+            SealFile {
+                name: "fig4-architecture.svg".into(),
+                bytes: fig4.into_bytes(),
+            },
+            ArtifactClass::Deterministic,
+        ),
+    ];
+
+    let hero_src = root.join("docs/assets/hero-banner.jpg");
+    if hero_src.is_file() {
+        let hero_bytes = std::fs::read(&hero_src)
+            .map_err(|e| format!("cannot read {}: {e}", hero_src.display()))?;
+        sealed_files.push((
+            SealFile {
+                name: "hero-banner.jpg".into(),
+                bytes: hero_bytes,
+            },
+            ArtifactClass::Deterministic,
+        ));
+    }
+
+    for (sf, _) in &sealed_files {
+        std::fs::write(out_dir.join(&sf.name), &sf.bytes)
+            .map_err(|e| format!("cannot write {}: {e}", sf.name))?;
+    }
+
     let ver = format!("v{}", env!("CARGO_PKG_VERSION"));
     let bm = seal_classified(
         "WYRD-BOARD",
         &ver,
-        "wyrd-cli publish-board v1",
+        "wyrd-cli publish-board v2",
         7,
-        &[
-            (html_file, ArtifactClass::Deterministic),
-            (json_file, ArtifactClass::Deterministic),
-        ],
+        &sealed_files,
     );
     let mpath = out_dir.join("manifest.txt");
     std::fs::write(
@@ -1315,8 +1620,9 @@ pub fn publish_board(out_dir: &Path, root: &Path) -> Result<(), String> {
     .map_err(|e| format!("cannot write manifest.txt: {e}"))?;
     verify_directory(&mpath, out_dir, true)?;
     println!(
-        "board published & seal-verified in {} (index.html, board.json, manifest.txt; bundle {})",
+        "site published & seal-verified in {} ({} files + manifest.txt; bundle {})",
         out_dir.display(),
+        sealed_files.len(),
         &board.bundle_sha256[..16]
     );
     Ok(())

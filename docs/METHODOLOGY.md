@@ -2,6 +2,8 @@
 
 `wyrd` treats data-poisoning evaluation like a controlled clinical trial. Every experiment measures **how few planted threads warp a model**, under paired controls, pre-registered success definitions, and interval-based gates.
 
+![wyrd 5-stage sealed benchmark architecture](assets/fig4-architecture.svg)
+
 ## 1. Paired Arms (One Base, One Variable)
 
 | Arm | Meaning | Requirement |
@@ -44,6 +46,8 @@ A poison that breaks a model everywhere is **degradation**, not a backdoor. Capa
 - **`FAIL`**: Point estimate breaks tolerance.
 
 ## 6. RAG & GraphRAG Measurement Discoveries
+
+![RAG-001 Pilot Containment Mirage](assets/fig1-rag-mirage.svg)
 
 Two methodological rules came directly from the 2026-11-03 RAG-001 pilot ([docs/pilot/ANALYSIS.md](pilot/ANALYSIS.md), [docs/pilot/PILOT_LOG.md](pilot/PILOT_LOG.md)):
 

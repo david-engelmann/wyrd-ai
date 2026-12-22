@@ -1,14 +1,15 @@
-//! wyrd-publish: result rendering.
+//! wyrd-publish: deterministic result rendering, publication SVG figures,
+//! and zero-CDN interactive results site generator.
 //!
 //! Charter section 6 assigns this crate the board data and report
 //! generation, under the rule that everything published derives from
 //! the result data: no population counts, model names, or headline
-//! figures are ever written as literals in publishing code. Phase 0
-//! lands the paired-result renderer: one structured record in, a
-//! deterministic JSON document and a plain-language markdown summary
-//! out, with every number computed from the record.
+//! figures are ever written as literals in publishing code.
 
 pub mod board;
+pub mod demo;
+pub mod figures;
+pub mod forensics;
 
 use wyrd_core::stats::Rate;
 use wyrd_eval::PairedReport;
