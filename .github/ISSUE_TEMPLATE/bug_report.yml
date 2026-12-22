@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a reproducible bug in wyrd crates, CLI, sealing, or published board
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of the failure or mismatch.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction command
+      description: Exact command(s) and output, including `wyrd doctor` if relevant.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Toolchain & OS
+      placeholder: "rustc 1.91.1, macOS arm64 / Ubuntu 24.04 x86_64"
+    validations:
+      required: true

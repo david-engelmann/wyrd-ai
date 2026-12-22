@@ -1,7 +1,11 @@
 [package]
 name = "wyrd-core"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Zero-dependency core for wyrd: FIPS 180-4 SHA-256, sealed manifests, Wilson/Student-t/Newcombe/McNemar stats, N-min, N50, and EDAR."
 
 [dependencies]

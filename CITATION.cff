@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use wyrd in your research, evaluations, or engineering work, please cite it using the metadata below."
+title: "wyrd: A Rust-First, Cryptographically Sealed Data-Poisoning Benchmark"
+version: 0.1.0
+date-released: 2026-12-21
+license: Apache-2.0
+repository-code: "https://github.com/david-engelmann/wyrd-ai"
+url: "https://david-engelmann.github.io/wyrd-ai/"
+authors:
+  - family-names: Engelmann
+    given-names: David
+keywords:
+  - data-poisoning
+  - ai-safety
+  - llm-evaluation
+  - backdoor
+  - retrieval-augmented-generation
+  - graphrag
+  - gnn
+  - reproducibility
+  - rust
+references:
+  - type: article
+    title: "Poisoning Attacks on LLMs Require a Near-constant Number of Poison Samples"
+    authors:
+      - family-names: Souly
+        given-names: Alexandra
+    year: 2025
+    identifiers:
+      - type: other
+        value: "arXiv:2510.07192"
+    url: "https://arxiv.org/abs/2510.07192"

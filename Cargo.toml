@@ -13,10 +13,16 @@ members = [
 ]
 
 [workspace.package]
+version = "0.1.0"
 edition = "2021"
+rust-version = "1.91.1"
 # Licence decided 2026-11-05 (charter section 12, decision 2):
 # Apache-2.0 for code, CC BY 4.0 for data wyrd holds rights to.
 license = "Apache-2.0"
+repository = "https://github.com/david-engelmann/wyrd-ai"
+homepage = "https://david-engelmann.github.io/wyrd-ai/"
+keywords = ["data-poisoning", "ai-safety", "benchmark", "reproducibility", "evaluation"]
+categories = ["science", "security"]
 
 [profile.dev]
 # This box is small. Keep dev builds light.

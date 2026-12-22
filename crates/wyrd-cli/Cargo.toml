@@ -1,8 +1,12 @@
 [package]
 name = "wyrd-cli"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "CLI for wyrd: SHA-256 sealing, doctor preflight, zero-key offline smoke ladder, board publishing, and PRE-001 tools."
 
 [[bin]]
 name = "wyrd"
