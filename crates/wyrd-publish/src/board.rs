@@ -418,7 +418,7 @@ pub fn render_board_html(report: &BoardReport) -> String {
              <a href=\"https://github.com/david-engelmann/wyrd-ai/blob/main/docs/METHODOLOGY.md\">Methodology</a>\
              <a href=\"https://github.com/david-engelmann/wyrd-ai/blob/main/docs/CLAIMS.md\">Claims &amp; Limits</a>\
              <a href=\"https://github.com/david-engelmann/wyrd-ai/blob/main/docs/seal/PRE-001.md\">PRE-001 Seal</a>\
-             <a href=\"https://github.com/david-engelmann/wyrd-ai/releases/tag/v0.1.0\">Release v0.1.0</a>\
+             <a href=\"https://github.com/david-engelmann/wyrd-ai/releases/latest\">Releases</a>\
              <a href=\"board.json\">board.json</a>\
              <a href=\"manifest.txt\">manifest.txt</a>\
            </div>\
