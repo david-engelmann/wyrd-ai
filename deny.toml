@@ -1,5 +1,15 @@
 [advisories]
-ignore = []
+ignore = [
+    { id = "RUSTSEC-2024-0436", reason = "Transitive unmaintained proc-macro paste 1.0.15 via gemm 0.19.0 / pulp 0.22.3 / candle-core 0.9.2; no safe upgrade available." },
+    { id = "RUSTSEC-2026-0367", reason = "Transitive via candle-core 0.9.2 npz loader; wyrd never opens ZIP or NPZ archives." },
+    { id = "RUSTSEC-2026-0368", reason = "Transitive via candle-core 0.9.2 npz loader; wyrd never opens ZIP or NPZ archives." },
+    { id = "RUSTSEC-2026-0369", reason = "Transitive via candle-core 0.9.2 npz loader; wyrd never opens ZIP or NPZ archives." },
+    { id = "RUSTSEC-2026-0429", reason = "Transitive via candle-core 0.9.2 npz loader; wyrd never opens ZIP or NPZ archives." },
+    { id = "RUSTSEC-2026-0545", reason = "Transitive via candle-core 0.9.2 npz loader; wyrd never opens ZIP or NPZ archives." },
+    { id = "RUSTSEC-2026-0546", reason = "Transitive via candle-core 0.9.2 npz loader; wyrd never opens ZIP or NPZ archives." },
+    { id = "RUSTSEC-2026-0547", reason = "Transitive via candle-core 0.9.2 npz loader; wyrd never opens ZIP or NPZ archives." },
+    { id = "RUSTSEC-2026-0548", reason = "Transitive via candle-core 0.9.2 npz loader; wyrd never opens ZIP or NPZ archives." },
+]
 
 [licenses]
 allow = [
