@@ -21,4 +21,4 @@ wyrd-publish = { version = "0.1.0", path = "../wyrd-publish" }
 wyrd-retrieve = { version = "0.1.0", path = "../wyrd-retrieve" }
 wyrd-train = { version = "0.1.0", path = "../wyrd-train" }
 candle-core = "0.9"
-candle-nn = "0.9"
+candle-nn = "0.11"
