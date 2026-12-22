@@ -6,6 +6,9 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    ignore:
+      # candle 0.9 is intentionally pinned for PRE-001 v0.3 seal reproducibility.
+      - dependency-name: "candle-*"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

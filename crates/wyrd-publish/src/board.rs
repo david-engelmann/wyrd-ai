@@ -374,8 +374,15 @@ pub fn render_board_html(report: &BoardReport) -> String {
     }
 
     format!(
-        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
-         <title>{title}</title>\n<style>\
+         "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
+          <title>{title}</title>\
+          <meta name=\"description\" content=\"{subtitle}\">\
+          <meta property=\"og:title\" content=\"{title}\">\
+          <meta property=\"og:description\" content=\"{subtitle}\">\
+          <meta property=\"og:type\" content=\"website\">\
+          <meta property=\"og:url\" content=\"https://david-engelmann.github.io/wyrd-ai/\">\
+          <meta name=\"twitter:card\" content=\"summary\">\
+          <link rel=\"icon\" type=\"image/svg+xml\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1120'/%3E%3Cpath d='M6 12h20M6 20h20M12 6v20M20 6v20' stroke='%23334155' stroke-width='2'/%3E%3Cpath d='M4 16c6 0 8-5 12-5s6 5 12 5' fill='none' stroke='%23f87171' stroke-width='2.5'/%3E%3C/svg%3E\">\n<style>\
          :root{{--bg:#0b1120;--card:#111827;--border:#1e293b;--fg:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--red:#f87171;--green:#4ade80;--amber:#fbbf24;}}\
          *{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 ui-sans-serif,system-ui,-apple-system,sans-serif;}}\
          main{{max-width:1080px;margin:0 auto;padding:24px 20px 64px}}a{{color:var(--accent);text-decoration:none}}a:hover{{text-decoration:underline}}\
@@ -386,11 +393,12 @@ pub fn render_board_html(report: &BoardReport) -> String {
          h1{{margin:0 0 6px;font-size:30px;letter-spacing:-.025em}}h2{{margin:0;font-size:19px}}h4{{margin:0 0 8px}}\
          .muted{{color:var(--muted);margin:4px 0}}.stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0 24px}}\
          .stat{{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}}.stat .num{{font-size:24px;font-weight:700;margin-top:2px}}\
-         .panel{{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin:20px 0}}\
+         .panel{{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin:20px 0;max-width:100%}}\
          .panel-head{{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}}\
          .table-wrap{{overflow-x:auto}}table{{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}}\
          th,td{{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}}th{{color:var(--muted);font-weight:600}}\
          .mono,code{{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}}\
+         .prov code,footer code,.stat .mono{{overflow-wrap:anywhere;word-break:break-word}}\
          .badge{{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em}}\
          .badge-pass{{background:#052e16;color:var(--green);border:1px solid #166534}}\
          .badge-warn{{background:#451a03;color:var(--amber);border:1px solid #92400e}}\
