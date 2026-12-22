@@ -9,5 +9,5 @@ homepage.workspace = true
 description = "Zero-dependency deterministic publisher for wyrd: paired JSON/Markdown reports and standalone SVG results boards."
 
 [dependencies]
-wyrd-core = { version = "0.1.0", path = "../wyrd-core" }
-wyrd-eval = { version = "0.1.0", path = "../wyrd-eval" }
+wyrd-core = { version = "0.1.1", path = "../wyrd-core" }
+wyrd-eval = { version = "0.1.1", path = "../wyrd-eval" }

@@ -813,7 +813,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "wyrd-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -828,18 +828,18 @@ dependencies = [
 
 [[package]]
 name = "wyrd-core"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "wyrd-corpus"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "wyrd-core",
 ]
 
 [[package]]
 name = "wyrd-eval"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "wyrd-core",
  "wyrd-corpus",
@@ -849,15 +849,15 @@ dependencies = [
 
 [[package]]
 name = "wyrd-graph"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "wyrd-providers"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "wyrd-publish"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "wyrd-core",
  "wyrd-eval",
@@ -865,11 +865,11 @@ dependencies = [
 
 [[package]]
 name = "wyrd-retrieve"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "wyrd-train"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "candle-core",
  "candle-nn",

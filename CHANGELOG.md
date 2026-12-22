@@ -2,6 +2,13 @@
 
 All notable changes to `wyrd` (`david-engelmann/wyrd-ai`) are documented here.
 
+## [0.1.1] - 2026-12-22
+
+### Added & Updated
+- **PRE-001 Run 13 synced (`13/21` recorded: `11` complete, `2` failed)**: banked `armS-dose250-seed2` (`resumed at step 3450 then complete`, mean `gap_appended` `0.0508`, max `4.1089`, `0/300` over threshold, capability PPL `13.4665`) in `PRE001_RESULTS.md` and `README.md`.
+- **Dynamic board coverage (`wyrd-cli::ops::publish_board`)**: automatically parses optional `seed 2` `Arm S` doses `250` and `500`, computes exact `complete_cells` and `recorded_cells`, upgrades dose `250` `Arm S` to a 2-seed Student-`t` aggregate, and stamps `CARGO_PKG_VERSION` dynamically into board metadata and `manifest.txt`.
+- **CI, Pages, & board polish (from PRs #14, #15, #16)**: split `pages.yml` into official two-job `build` + `deploy`, moved advisory `macos-latest` tests into standalone `.github/workflows/macos-advisory.yml` so the `CI` badge reflects the 3 reliable Linux jobs, updated actions to Node 24-native versions (`checkout@v7.0.1`, `dtolnay/rust-toolchain@d915a31d`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`), pinned `candle-*` out of Dependabot, added inline SVG favicon + OG/Twitter tags + mobile SHA-256 hash wrapping, and pointed board nav to `releases/latest`.
+
 ## [0.1.0] - 2026-12-21
 
 First public benchmark release moving `wyrd` past its charter phase into a verified, reproducible, zero-key-runnable data-poisoning benchmark.

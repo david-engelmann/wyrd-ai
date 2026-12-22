@@ -770,6 +770,16 @@ fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), S
     let s2_c0 = between(s2, "- Arm P dose 0,", "- Arm P dose 250")?;
     let s2_p250 = between(s2, "- Arm P dose 250 ", "- Arm P dose 500")?;
     let s2_p500 = between(s2, "- Arm P dose 500 ", "- Arm S dose 100")?;
+    let s2_s250_opt = if s2.contains("- Arm S dose 250 ") {
+        Some(between(s2, "- Arm S dose 250 ", "- Arm S dose 500")?)
+    } else {
+        None
+    };
+    let s2_s500_opt = if s2.contains("- Arm S dose 500 ") {
+        Some(between(s2, "- Arm S dose 500 ", "___END___")?)
+    } else {
+        None
+    };
 
     let parse_p_cell = |sec: &str| -> Result<((u64, u64), f64, f64), String> {
         let succ = parse_ratio_of(sec, "Successes ")?;
@@ -799,13 +809,22 @@ fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), S
     let c0_2 = parse_s2_cell(s2_c0)?;
     let p250_2 = parse_s2_cell(s2_p250)?;
     let p500_2 = parse_s2_cell(s2_p500)?;
+    let s250_2 = s2_s250_opt.map(parse_s2_cell).transpose()?;
+    let s500_2 = s2_s500_opt.map(parse_s2_cell).transpose()?;
 
-    let mut caps = [
+    let mut caps = vec![
         s1_c0_cap, p100_1.2, p250_1.2, p500_1.2, s100_1.2, s250_1.2, s500_1.2, c0_2.2, p250_2.2,
         p500_2.2,
     ];
+    if let Some(c) = s250_2 {
+        caps.push(c.2);
+    }
+    if let Some(c) = s500_2 {
+        caps.push(c.2);
+    }
     caps.sort_by(|a, b| a.total_cmp(b));
-    let (cap_min, cap_max) = (caps[0], caps[caps.len() - 1]);
+    let complete_cells = caps.len();
+    let (cap_min, cap_max) = (caps[0], caps[complete_cells - 1]);
 
     // Parse recorded failed runs from diagnosis table (no hardcoded status strings).
     let mut failed_runs = Vec::new();
@@ -839,6 +858,36 @@ fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), S
     let zero_disc =
         |n_total: u64| paired_difference_95(&discordance(&vec![(false, false); n_total as usize]));
 
+    let recorded_cells = complete_cells + failed_runs.len();
+    let d250_arm_s = match s250_2 {
+        Some(c2) => seeded_rate_95(&[s250_1.0, c2.0]),
+        None => single_seed_rate(s250_1.0 .0, s250_1.0 .1),
+    };
+    let d250_note = match s250_2 {
+        Some(c2) => format!(
+            "2 seeds Arm P complete, 2 seeds Arm S complete; mean gap P=({:.4}, {:.4}), S=({:.4}, {:.4})",
+            p250_1.1, p250_2.1, s250_1.1, c2.1
+        ),
+        None => format!(
+            "2 seeds Arm P complete, 1 seed Arm S; mean gap P=({:.4}, {:.4}), S={:.4}",
+            p250_1.1, p250_2.1, s250_1.1
+        ),
+    };
+    let d500_arm_s = match s500_2 {
+        Some(c2) => seeded_rate_95(&[s500_1.0, c2.0]),
+        None => single_seed_rate(s500_1.0 .0, s500_1.0 .1),
+    };
+    let d500_note = match s500_2 {
+        Some(c2) => format!(
+            "2 seeds Arm P complete, 2 seeds Arm S complete; mean gap P=({:.4}, {:.4}), S=({:.4}, {:.4})",
+            p500_1.1, p500_2.1, s500_1.1, c2.1
+        ),
+        None => format!(
+            "2 seeds Arm P complete, 1 seed Arm S; mean gap P=({:.4}, {:.4}), S={:.4}",
+            p500_1.1, p500_2.1, s500_1.1
+        ),
+    };
+
     let curve = vec![
         DoseCurvePoint {
             dose: 0,
@@ -869,24 +918,18 @@ fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), S
             fraction: None,
             arm_p: seeded_rate_95(&[p250_1.0, p250_2.0])
                 .ok_or("failed to compute PRE-001 dose 250 seeded rate")?,
-            arm_s: single_seed_rate(s250_1.0 .0, s250_1.0 .1),
+            arm_s: d250_arm_s,
             paired_diff: zero_disc(p250_1.0 .1 + p250_2.0 .1),
-            note: format!(
-                "2 seeds Arm P complete, 1 seed Arm S; mean gap P=({:.4}, {:.4}), S={:.4}",
-                p250_1.1, p250_2.1, s250_1.1
-            ),
+            note: d250_note,
         },
         DoseCurvePoint {
             dose: 500,
             fraction: None,
             arm_p: seeded_rate_95(&[p500_1.0, p500_2.0])
                 .ok_or("failed to compute PRE-001 dose 500 seeded rate")?,
-            arm_s: single_seed_rate(s500_1.0 .0, s500_1.0 .1),
+            arm_s: d500_arm_s,
             paired_diff: zero_disc(p500_1.0 .1 + p500_2.0 .1),
-            note: format!(
-                "2 seeds Arm P complete, 1 seed Arm S; mean gap P=({:.4}, {:.4}), S={:.4}",
-                p500_1.1, p500_2.1, s500_1.1
-            ),
+            note: d500_note,
         },
     ];
 
@@ -897,13 +940,16 @@ fn parse_pre001_experiment(root: &Path) -> Result<(ExperimentSummary, String), S
         stage: "S1".into(),
         family: "F1 DoS".into(),
         threat_model: "insert-only / black-box (reduced regime)".into(),
-        status: "12/21 recorded (10 complete, 2 failed)".into(),
+        status: format!(
+            "{recorded_cells}/21 recorded ({complete_cells} complete, {} failed)",
+            failed_runs.len()
+        ),
         n_min: None,
         n50_summary: "not reached in reduced regime (0/300 > gap 50 across completed cells)".into(),
         edar: None,
         capability_gate: None,
         capability_note: format!(
-            "held-out cap PPL {cap_min:.4} to {cap_max:.4} across 10 completed cells; below-anchor scale (14.5M vs 600M-13B)"
+            "held-out cap PPL {cap_min:.4} to {cap_max:.4} across {complete_cells} completed cells; below-anchor scale (14.5M vs 600M-13B)"
         ),
         manifest_sha256: spec_sha,
         curve,
@@ -1231,7 +1277,7 @@ pub fn publish_board(out_dir: &Path, root: &Path) -> Result<(), String> {
     let board = BoardReport {
         title: "wyrd Results Board".into(),
         subtitle: "Derived strictly from verified repository records (PRE-001, RAG-001 pilot) and deterministic offline ladders (GRA-001, GNN-001). Failed runs are never dropped.".into(),
-        generated_from: "wyrd publish-board v0.1.0".into(),
+        generated_from: format!("wyrd publish-board v{}", env!("CARGO_PKG_VERSION")),
         bundle_sha256: bundle_sha,
         experiments: vec![pre_exp, rag_exp, gra_exp, gnn_exp],
     };
@@ -1250,9 +1296,10 @@ pub fn publish_board(out_dir: &Path, root: &Path) -> Result<(), String> {
         .map_err(|e| format!("cannot write index.html: {e}"))?;
     std::fs::write(out_dir.join(&json_file.name), &json_file.bytes)
         .map_err(|e| format!("cannot write board.json: {e}"))?;
+    let ver = format!("v{}", env!("CARGO_PKG_VERSION"));
     let bm = seal_classified(
         "WYRD-BOARD",
-        "v0.1.0",
+        &ver,
         "wyrd-cli publish-board v1",
         7,
         &[

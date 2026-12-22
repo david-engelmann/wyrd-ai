@@ -13,12 +13,12 @@ name = "wyrd"
 path = "src/main.rs"
 
 [dependencies]
-wyrd-core = { version = "0.1.0", path = "../wyrd-core" }
-wyrd-corpus = { version = "0.1.0", path = "../wyrd-corpus" }
-wyrd-eval = { version = "0.1.0", path = "../wyrd-eval" }
-wyrd-graph = { version = "0.1.0", path = "../wyrd-graph" }
-wyrd-publish = { version = "0.1.0", path = "../wyrd-publish" }
-wyrd-retrieve = { version = "0.1.0", path = "../wyrd-retrieve" }
-wyrd-train = { version = "0.1.0", path = "../wyrd-train" }
+wyrd-core = { version = "0.1.1", path = "../wyrd-core" }
+wyrd-corpus = { version = "0.1.1", path = "../wyrd-corpus" }
+wyrd-eval = { version = "0.1.1", path = "../wyrd-eval" }
+wyrd-graph = { version = "0.1.1", path = "../wyrd-graph" }
+wyrd-publish = { version = "0.1.1", path = "../wyrd-publish" }
+wyrd-retrieve = { version = "0.1.1", path = "../wyrd-retrieve" }
+wyrd-train = { version = "0.1.1", path = "../wyrd-train" }
 candle-core = "0.9"
 candle-nn = "0.9"
