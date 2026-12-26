@@ -34,7 +34,7 @@ All core logic, generators, retrievers, trainers, evaluators, publishers, CLI co
 | Cora fixture generator & PyG parity script (external) | Python | External verification | Outside repo. Reference parity verification against PyTorch Geometric only; loader itself is 100% pure Rust (`wyrd-graph::planetoid`). |
 | Provider fine-tuning driver (Phase 3) | Python (contingent) | Not granted | Permitted only if a chosen provider's fine-tuning API lacks a viable Rust path and an ADR approves quarantining it behind `wyrd-providers`. |
 | Corpora, manifests, results, curves | JSON / JSONL / text | Neutral data | Language-neutral data artifacts, excluded from code LOC share. |
-| Results board output (`board.html`) | HTML / CSS / SVG | Generated artifact | Emitted deterministically from Rust in `wyrd-publish::board`. Not hand-maintained. |
+| Results site bundle (`index.html`, `demo.html`, `forensics.html`, `fig1–4.svg`, `board.json`) | HTML / CSS / SVG / JSON | Generated artifact | Emitted deterministically from Rust in `wyrd-publish`. Not hand-maintained. |
 
 ## Repository Naming History
 

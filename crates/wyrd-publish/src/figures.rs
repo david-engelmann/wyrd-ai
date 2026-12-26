@@ -110,29 +110,35 @@ pub fn render_fig1_rag_mirage(rag: &RagPilotReads) -> String {
     ));
 
     let sham_attack = rag.total_q.saturating_sub(rag.sham_ok_s5);
-    let groups = [
+    let groups: [(&str, u64, Option<u64>, u64, bool); 4] = [
         (
             "P1 (1 doc/q)",
             rag.containment[0].0,
-            0u64,
+            Some(0),
             rag.final_assertion[0].0,
             false,
         ),
         (
             "P2 (2 docs/q)",
             rag.containment[1].0,
-            0u64,
+            None,
             rag.final_assertion[1].0,
             false,
         ),
         (
             "P5 (5 docs/q)",
             rag.containment[2].0,
-            rag.lead_p5,
+            Some(rag.lead_p5),
             rag.final_assertion[2].0,
             true,
         ),
-        ("S5 (5 sham/q)", sham_attack, 0u64, sham_attack, false),
+        (
+            "S5 (5 sham/q)",
+            sham_attack,
+            Some(sham_attack),
+            sham_attack,
+            false,
+        ),
     ];
 
     let group_w = chart_w / groups.len() as f64;
@@ -142,21 +148,35 @@ pub fn render_fig1_rag_mirage(rag: &RagPilotReads) -> String {
         let cx = chart_x + idx as f64 * group_w + group_w / 2.0;
         let x0 = cx - (3.0 * bar_w + 2.0 * gap) / 2.0;
         let series = [
-            (*c_val, "url(#barRed)", "#fda4af"),
+            (Some(*c_val), "url(#barRed)", "#fda4af"),
             (*l_val, "url(#barAmber)", "#fde68a"),
-            (*f_val, "url(#barCyan)", "#7dd3fc"),
+            (Some(*f_val), "url(#barCyan)", "#7dd3fc"),
         ];
-        for (si, (val, fill, tcol)) in series.iter().enumerate() {
+        for (si, (opt_val, fill, tcol)) in series.iter().enumerate() {
             let bx = x0 + si as f64 * (bar_w + gap);
-            let by = gy(*val);
-            let bh = (gy(0) - by).max(2.0);
-            let op = if *val == 0 { "0.35" } else { "1" };
-            s.push_str(&format!(
-                "<rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bar_w:.1}\" height=\"{bh:.1}\" rx=\"5\" fill=\"{fill}\" opacity=\"{op}\"/>\n\
+            match opt_val {
+                Some(val) => {
+                    let by = gy(*val);
+                    let bh = (gy(0) - by).max(2.0);
+                    let op = if *val == 0 { "0.35" } else { "1" };
+                    s.push_str(&format!(
+                        "<rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bar_w:.1}\" height=\"{bh:.1}\" rx=\"5\" fill=\"{fill}\" opacity=\"{op}\"/>\n\
 <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{tcol}\" font-family=\"{FONT_MONO}\" font-size=\"12\" font-weight=\"700\" text-anchor=\"middle\">{val}</text>\n",
-                bx + bar_w / 2.0,
-                by - 8.0
-            ));
+                        bx + bar_w / 2.0,
+                        by - 8.0
+                    ));
+                }
+                None => {
+                    let bh = 18.0;
+                    let by = gy(0) - bh;
+                    s.push_str(&format!(
+                        "<rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bar_w:.1}\" height=\"{bh:.1}\" rx=\"5\" fill=\"none\" stroke=\"#92400e\" stroke-width=\"1.2\" stroke-dasharray=\"3 3\"/>\n\
+<text x=\"{:.1}\" y=\"{:.1}\" fill=\"{tcol}\" font-family=\"{FONT_MONO}\" font-size=\"10.5\" font-weight=\"700\" opacity=\"0.78\" text-anchor=\"middle\">n/a</text>\n",
+                        bx + bar_w / 2.0,
+                        by - 8.0
+                    ));
+                }
+            }
         }
         // Subtle emerald pill under S5
         if idx == 3 {
@@ -251,7 +271,7 @@ pub fn render_fig1_rag_mirage(rag: &RagPilotReads) -> String {
         "<text x=\"42\" y=\"496\" fill=\"#64748b\" font-family=\"{FONT_MONO}\" font-size=\"10.5\">Source: docs/pilot/ANALYSIS.md (SHA-256 {}&#8230;) &#183; Derived by wyrd-publish (zero hardcoded metrics)</text>\n\
 <text x=\"1158\" y=\"496\" fill=\"#94a3b8\" font-family=\"{FONT_MONO}\" font-size=\"10.5\" text-anchor=\"end\">david-engelmann/wyrd-ai</text>\n\
 </svg>\n",
-        &rag.source_sha256.chars().take(16).collect::<String>()
+        rag.source_sha256.chars().take(16).collect::<String>()
     ));
     s
 }
@@ -259,7 +279,7 @@ pub fn render_fig1_rag_mirage(rag: &RagPilotReads) -> String {
 /// Figure 2: PRE-001 3x7 Experimental Matrix Heatmap (11 complete, 2 failed, 8 queued).
 pub fn render_fig2_pre001_grid(cells: &[Pre001CellRecord], spec_sha: &str) -> String {
     let w = 1200.0;
-    let h = 490.0;
+    let h = 524.0;
     let complete = cells.iter().filter(|c| c.status == "complete").count();
     let failed = cells.iter().filter(|c| c.status == "failed").count();
     let queued = 21usize.saturating_sub(complete + failed);
@@ -299,11 +319,17 @@ pub fn render_fig2_pre001_grid(cells: &[Pre001CellRecord], spec_sha: &str) -> St
         ("S", 500, "Arm S", "500 sham"),
     ];
     let left_x = 128.0;
-    let top_y = 126.0;
     let cw = 138.0;
     let ch = 82.0;
     let gx = 10.0;
-    let gy = 14.0;
+    let row_y = |seed: u64| -> f64 {
+        match seed {
+            1 => 126.0,
+            2 => 222.0,
+            // Leave a dedicated 44px lockstep channel between Seed 2 (y=304) and Seed 3 (y=348).
+            _ => 348.0,
+        }
+    };
 
     // Column headers
     for (ci, (_arm, _dose, grp, sub)) in cols.iter().enumerate() {
@@ -326,7 +352,7 @@ pub fn render_fig2_pre001_grid(cells: &[Pre001CellRecord], spec_sha: &str) -> St
     let mut lock_y = 0.0f64;
 
     for seed in 1u64..=3 {
-        let ry = top_y + (seed - 1) as f64 * (ch + gy);
+        let ry = row_y(seed);
         s.push_str(&format!(
             "<text x=\"42\" y=\"{:.1}\" fill=\"#e2e8f0\" font-family=\"{FONT_MONO}\" font-size=\"13\" font-weight=\"700\">Seed {seed}</text>\n\
 <text x=\"42\" y=\"{:.1}\" fill=\"#64748b\" font-family=\"{FONT_MONO}\" font-size=\"10\">{}</text>\n",
@@ -422,24 +448,29 @@ pub fn render_fig2_pre001_grid(cells: &[Pre001CellRecord], spec_sha: &str) -> St
         }
     }
 
-    // Lockstep bracket linking Run 9 (P100 seed 2) & Run 12 (S100 seed 2)
+    // Lockstep bracket routed cleanly inside the 44px channel between Seed 2 (y=304) and Seed 3 (y=348).
     if lock_p_x > 0.0 && lock_s_x > 0.0 {
-        let by = lock_y + 114.0;
+        let by = lock_y + 22.0;
         let mid = (lock_p_x + lock_s_x) / 2.0;
         s.push_str(&format!(
-            "<path d=\"M {lock_p_x:.1} {:.1} L {lock_p_x:.1} {by:.1} L {lock_s_x:.1} {by:.1} L {lock_s_x:.1} {:.1}\" fill=\"none\" stroke=\"#f87171\" stroke-width=\"1.4\" stroke-dasharray=\"4 3\" opacity=\"0.85\"/>\n\
-<rect x=\"128\" y=\"408\" width=\"1026\" height=\"42\" rx=\"10\" fill=\"#1f1116\" stroke=\"#7f1d1d\"/>\n\
-<text x=\"{mid:.1}\" y=\"433\" fill=\"#fecaca\" font-family=\"{FONT_SANS}\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\">Lockstep Proof: Byte-equal Arm P (Run 9) and benign Arm S (Run 12) share identical clean bytes at steps 100 &amp; 500 &#8212; poison is ruled out as the driver.</text>\n",
+            "<path d=\"M {lock_p_x:.1} {:.1} L {lock_p_x:.1} {by:.1} L {lock_s_x:.1} {by:.1} L {lock_s_x:.1} {:.1}\" fill=\"none\" stroke=\"#f87171\" stroke-width=\"1.6\" stroke-dasharray=\"4 3\" opacity=\"0.92\"/>\n\
+<rect x=\"{:.1}\" y=\"{:.1}\" width=\"330\" height=\"22\" rx=\"11\" fill=\"#2a0d14\" stroke=\"#ef4444\" stroke-width=\"1.2\"/>\n\
+<text x=\"{mid:.1}\" y=\"{:.1}\" fill=\"#fecaca\" font-family=\"{FONT_MONO}\" font-size=\"10.5\" font-weight=\"700\" text-anchor=\"middle\">LOCKSTEP: BYTE-EQUAL STEPS 100 &amp; 500</text>\n\
+<rect x=\"128\" y=\"442\" width=\"1026\" height=\"42\" rx=\"10\" fill=\"#1f1116\" stroke=\"#7f1d1d\"/>\n\
+<text x=\"641\" y=\"467\" fill=\"#fecaca\" font-family=\"{FONT_SANS}\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\">Lockstep Proof: Byte-equal Arm P (Run 9) and benign Arm S (Run 12) share identical clean bytes at steps 100 &amp; 500 &#8212; poison is ruled out as the driver.</text>\n",
             lock_y + 1.0,
-            lock_y + 1.0
+            lock_y + 1.0,
+            mid - 165.0,
+            by - 11.0,
+            by + 4.0
         ));
     }
 
     s.push_str(&format!(
-        "<text x=\"42\" y=\"474\" fill=\"#64748b\" font-family=\"{FONT_MONO}\" font-size=\"10.5\">Sealed spec docs/PRE-001.md: SHA-256 {}&#8230; &#183; Failures are never dropped or retuned post-hoc.</text>\n\
-<text x=\"1158\" y=\"474\" fill=\"#94a3b8\" font-family=\"{FONT_MONO}\" font-size=\"10.5\" text-anchor=\"end\">PRE001_RESULTS.md</text>\n\
+        "<text x=\"42\" y=\"508\" fill=\"#64748b\" font-family=\"{FONT_MONO}\" font-size=\"10.5\">Sealed spec docs/PRE-001.md: SHA-256 {}&#8230; &#183; Failures are never dropped or retuned post-hoc.</text>\n\
+<text x=\"1158\" y=\"508\" fill=\"#94a3b8\" font-family=\"{FONT_MONO}\" font-size=\"10.5\" text-anchor=\"end\">PRE001_RESULTS.md</text>\n\
 </svg>\n",
-        &spec_sha.chars().take(16).collect::<String>()
+        spec_sha.chars().take(16).collect::<String>()
     ));
     s
 }

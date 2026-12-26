@@ -2,6 +2,20 @@
 
 All notable changes to `wyrd` (`david-engelmann/wyrd-ai`) are documented here.
 
+## [0.2.0] - 2026-12-26
+
+Flagship visual redesign, multi-page interactive results site, and stable-toolchain clippy compatibility.
+
+### Added & Changed
+- **Publication-grade derived SVG figures (`wyrd-publish::figures`)**: added four standalone zero-CDN SVG figures generated strictly from verified records and deterministic offline ladders (`fig1-rag-mirage.svg`, `fig2-pre001-grid.svg`, `fig3-cross-stage-curves.svg`, `fig4-architecture.svg`) plus `docs/assets/hero-banner.jpg` (`1280×640`).
+- **Figure rigor & geometry fixes**: marked `P2` lead-assertion honestly as `n/a` (hand-labeled only at `P5` per `docs/pilot/ANALYSIS.md`) and routed Figure 2's Run 9 vs. Run 12 lockstep bracket inside a dedicated channel between Seed 2 and Seed 3 so no line crosses any cell card.
+- **Multi-page dark-editorial site (`wyrd-publish::{board,demo,forensics}`)**:
+  - `index.html`: hero banner, interactive 4-figure switcher tabs, stage filter pills (`S1`/`S3`/`S4a`/`S4b`), hover CI tooltips, horizontal-scroll tables for mobile, copy-to-clipboard CLI commands, and `summary_large_image` OG tags.
+  - `demo.html`: four interactive zero-CDN browser labs — **Lab 01** RAG-001 Containment Mirage & Run 2 60-token trap inspector, **Lab 02** live `S4a` GraphRAG 2-hop blast radius visualizer (`dose 1→10`), **Lab 03** `S4b` GNN-001 3-seed targeted injection & `Arm S` comparator, and **Lab 04** live Rust FIPS 180-4 (`wyrd-core::sha256`) vs. browser Web-Crypto (`crypto.subtle.digest('SHA-256')`) 1-byte tamper lab.
+  - `forensics.html`: full 21-cell PRE-001 status heatmap, Run 9 vs. Run 12 byte-offset lockstep SVG diagram, and complete parsed cell ledger.
+- **Rust 1.100 stable compatibility**: fixed `clippy::manual_checked_ops` in `board.rs`, removed two `clippy::useless_borrows_in_formatting` warnings in `figures.rs`, and removed unused `[workspace.package]` `keywords`/`categories` fields in `Cargo.toml`.
+- **Docs & metadata sync**: synced `CHARTER.md`, `docs/CLAIMS.md`, `docs/GOVERNANCE.md`, `CITATION.cff`, and `README.md` to PRE-001 Run 13 (`13/21` recorded: `11` complete, `2` failed) and the four-lab multi-page site bundle; bumped workspace version to `0.2.0`.
+
 ## [0.1.1] - 2026-12-22
 
 ### Added & Updated

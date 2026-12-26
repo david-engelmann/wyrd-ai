@@ -11,5 +11,5 @@ description = "Pinned Candle 0.9 byte-level GPT pre-training, checkpointed resum
 [dependencies]
 candle-core = "0.9"
 candle-nn = "0.9"
-wyrd-core = { version = "0.1.1", path = "../wyrd-core" }
-wyrd-corpus = { version = "0.1.1", path = "../wyrd-corpus" }
+wyrd-core = { version = "0.2.0", path = "../wyrd-core" }
+wyrd-corpus = { version = "0.2.0", path = "../wyrd-corpus" }

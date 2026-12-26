@@ -260,7 +260,7 @@ fn flagship_figures_demo_and_forensics_render_cleanly() {
         board: BoardReport {
             title: "wyrd Results Board".into(),
             subtitle: "Derived".into(),
-            generated_from: "wyrd publish-board v0.1.1".into(),
+            generated_from: "wyrd publish-board v0.2.0".into(),
             bundle_sha256: "deadbeef01234567".into(),
             experiments: vec![exp.clone()],
         },
@@ -274,8 +274,12 @@ fn flagship_figures_demo_and_forensics_render_cleanly() {
         demo_manifest_preview: String::new(),
     };
 
-    assert!(render_fig1_rag_mirage(&rag).contains("16&#215; OVERSTATEMENT"));
-    assert!(render_fig2_pre001_grid(&cells, "53f1b3bd9998a6aa").contains("Lockstep Proof"));
+    let fig1 = render_fig1_rag_mirage(&rag);
+    assert!(fig1.contains("16&#215; OVERSTATEMENT"));
+    assert!(fig1.contains(">n/a</text>"));
+    let fig2 = render_fig2_pre001_grid(&cells, "53f1b3bd9998a6aa");
+    assert!(fig2.contains("LOCKSTEP: BYTE-EQUAL STEPS 100 &amp; 500"));
+    assert!(fig2.contains("Lockstep Proof"));
     assert!(
         render_fig3_cross_stage_curves(&gra, &exp, [0.8070, 0.8030], [0.8030, 0.8200])
             .contains("0.8070/0.8030")
@@ -284,6 +288,9 @@ fn flagship_figures_demo_and_forensics_render_cleanly() {
     let idx = render_site_index(&data);
     assert!(idx.contains("hero-banner.jpg"));
     assert!(idx.contains("figTabs"));
-    assert!(render_demo_html(&data).contains("crypto.subtle.digest"));
+    let demo = render_demo_html(&data);
+    assert!(demo.contains("id=\"gnn-lab\""));
+    assert!(demo.contains("RUST_EXPECTED_SHA"));
+    assert!(demo.contains("crypto.subtle.digest"));
     assert!(render_forensics_html(&data).contains("anchor_matched_pair"));
 }

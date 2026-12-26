@@ -9,4 +9,4 @@ homepage.workspace = true
 description = "Zero-dependency deterministic corpus generators for wyrd: SplitMix64, byte-matched Arm S pairs, RAG-001, and GRA-001 worlds."
 
 [dependencies]
-wyrd-core = { version = "0.1.1", path = "../wyrd-core" }
+wyrd-core = { version = "0.2.0", path = "../wyrd-core" }
