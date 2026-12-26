@@ -230,11 +230,11 @@ main{max-width:1200px;margin:0 auto;padding:34px 22px 72px}\
 .tab:hover{color:var(--fg);border-color:var(--border-hi)}\
 .tab.active{color:#fff;background:rgba(56,189,248,0.14);border-color:rgba(56,189,248,0.5)}\
 .fig-pane{display:none}.fig-pane.active{display:block}\
-.fig-pane svg{width:100%;height:auto;display:block;border-radius:10px}\
+.fig-showcase svg,.fig-pane svg{width:100%;height:auto;display:block;border-radius:10px}\
 .fig-cap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted)}\
-.cli-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin:18px 0 30px}\
-.cli-box{background:#0a0f1c;border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}\
-.cli-box .cmd{font:12.5px/1.4 var(--mono);color:#e2e8f0;overflow-x:auto;white-space:nowrap}\
+.cli-strip{display:grid;grid-template-columns:1fr;gap:10px;margin:18px 0 30px}\
+.cli-box{background:#0a0f1c;border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0}\
+.cli-box .cmd{font:12.5px/1.4 var(--mono);color:#e2e8f0;overflow-x:auto;white-space:nowrap;flex:1;min-width:0}\
 .cli-box .k{color:var(--cyan)}\
 .copy-btn{background:#111a2e;border:1px solid var(--border-hi);color:var(--muted);border-radius:7px;padding:5px 9px;font:600 11px/1 var(--mono);cursor:pointer;flex-shrink:0}\
 .copy-btn:hover{color:#fff;border-color:var(--cyan)}\

@@ -292,5 +292,14 @@ fn flagship_figures_demo_and_forensics_render_cleanly() {
     assert!(demo.contains("id=\"gnn-lab\""));
     assert!(demo.contains("RUST_EXPECTED_SHA"));
     assert!(demo.contains("crypto.subtle.digest"));
+    let script = demo
+        .split("<script>")
+        .nth(1)
+        .and_then(|s| s.split("</script>").next())
+        .expect("demo.html missing inline script");
+    assert!(
+        !script.contains("// "),
+        "single-line JS comment inside minified inline script would comment out the rest of demo.html"
+    );
     assert!(render_forensics_html(&data).contains("anchor_matched_pair"));
 }
