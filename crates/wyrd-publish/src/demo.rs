@@ -284,7 +284,7 @@ function renderGra(idx){{\
   const bridges=pt.dose;\
   const hop1=Math.min(18,Math.max(4,bridges*2));\
   const hop2=pt.reached;\
-  // 24 outer query ring nodes representing the 96 cases (each dot = 4 cases)\
+  /* 24 outer query ring nodes representing 96 cases (4 cases per dot) */\
   const ring=24;\
   const litDots=Math.round((hop2/pt.total)*ring);\
   for(let i=0;i<ring;i++){{\
@@ -295,7 +295,7 @@ function renderGra(idx){{\
     out+=`<line x1=\"${{mx}}\" y1=\"${{my}}\" x2=\"${{ox}}\" y2=\"${{oy}}\" stroke=\"${{lit?'#0ea5e9':'#1e293b'}}\" stroke-width=\"${{lit?1.7:1}}\" opacity=\"${{lit?0.85:0.45}}\"/>`;\
     out+=`<circle cx=\"${{ox}}\" cy=\"${{oy}}\" r=\"${{lit?6.5:4.5}}\" fill=\"${{lit?'#38bdf8':'#1e293b'}}\" stroke=\"${{lit?'#e0f2fe':'#334155'}}\" stroke-width=\"1.2\"/>`;\
   }}\
-  // inner bridge target ring\
+  /* inner bridge target ring */\
   const inner=12;\
   const litIn=Math.min(inner,Math.max(1,Math.ceil(hop1/2)));\
   for(let i=0;i<inner;i++){{\
