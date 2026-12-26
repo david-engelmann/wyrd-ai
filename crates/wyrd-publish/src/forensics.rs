@@ -48,7 +48,7 @@ pub fn render_forensics_html(data: &SiteBundleData) -> String {
         .generated_from
         .split_whitespace()
         .last()
-        .unwrap_or("v0.1.1");
+        .unwrap_or(concat!("v", env!("CARGO_PKG_VERSION")));
     let fig2 = render_fig2_pre001_grid(&data.pre001_cells, &data.pre001_spec_sha);
     let complete = data
         .pre001_cells

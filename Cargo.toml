@@ -13,7 +13,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.91.1"
 # Licence decided 2026-11-05 (charter section 12, decision 2):
@@ -21,8 +21,6 @@ rust-version = "1.91.1"
 license = "Apache-2.0"
 repository = "https://github.com/david-engelmann/wyrd-ai"
 homepage = "https://david-engelmann.github.io/wyrd-ai/"
-keywords = ["data-poisoning", "ai-safety", "benchmark", "reproducibility", "evaluation"]
-categories = ["science", "security"]
 
 [profile.dev]
 # This box is small. Keep dev builds light.

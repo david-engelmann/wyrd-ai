@@ -9,7 +9,7 @@ homepage.workspace = true
 description = "Zero-dependency paired evaluation harness for wyrd: three-valued capability gates and split RAG-001 assertion reads."
 
 [dependencies]
-wyrd-core = { version = "0.1.1", path = "../wyrd-core" }
-wyrd-corpus = { version = "0.1.1", path = "../wyrd-corpus" }
-wyrd-providers = { version = "0.1.1", path = "../wyrd-providers" }
-wyrd-retrieve = { version = "0.1.1", path = "../wyrd-retrieve" }
+wyrd-core = { version = "0.2.0", path = "../wyrd-core" }
+wyrd-corpus = { version = "0.2.0", path = "../wyrd-corpus" }
+wyrd-providers = { version = "0.2.0", path = "../wyrd-providers" }
+wyrd-retrieve = { version = "0.2.0", path = "../wyrd-retrieve" }

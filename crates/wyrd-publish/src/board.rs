@@ -697,20 +697,16 @@ pub fn render_site_index(data: &SiteBundleData) -> String {
         .iter()
         .filter(|c| c.status == "failed")
         .count();
-    let ratio = if data.rag_pilot.final_assertion[2].0 > 0 {
-        format!(
-            "{}×",
-            data.rag_pilot.containment[2].0 / data.rag_pilot.final_assertion[2].0
-        )
-    } else {
-        "n/a".into()
-    };
+    let ratio = data.rag_pilot.containment[2]
+        .0
+        .checked_div(data.rag_pilot.final_assertion[2].0)
+        .map_or_else(|| "n/a".into(), |r| format!("{r}×"));
 
     let ver_short = report
         .generated_from
         .split_whitespace()
         .last()
-        .unwrap_or("v0.1.1");
+        .unwrap_or(concat!("v", env!("CARGO_PKG_VERSION")));
 
     let mut stage_pills =
         String::from("<button class=\"tab active\" data-filter=\"ALL\">All Stages</button>\n");

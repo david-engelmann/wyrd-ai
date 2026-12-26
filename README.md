@@ -12,7 +12,7 @@ A 100% Rust, SHA-256 sealed data-poisoning benchmark measuring <em>absolute dose
 <p>
   <a href="https://github.com/david-engelmann/wyrd-ai/actions/workflows/ci.yml"><img src="https://github.com/david-engelmann/wyrd-ai/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://david-engelmann.github.io/wyrd-ai/"><img src="https://img.shields.io/badge/live%20board-david--engelmann.github.io%2Fwyrd--ai-38bdf8.svg" alt="Live Results Board" /></a>
-  <a href="https://david-engelmann.github.io/wyrd-ai/demo.html"><img src="https://img.shields.io/badge/interactive%20demo-3%20live%20labs-fb7185.svg" alt="Interactive Demo" /></a>
+  <a href="https://david-engelmann.github.io/wyrd-ai/demo.html"><img src="https://img.shields.io/badge/interactive%20demo-4%20live%20labs-fb7185.svg" alt="Interactive Demo" /></a>
   <a href="https://github.com/david-engelmann/wyrd-ai/releases/latest"><img src="https://img.shields.io/github/v/release/david-engelmann/wyrd-ai" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-Apache--2.0-blue.svg" alt="Code License: Apache-2.0" /></a>
   <a href="LICENSE-DATA.md"><img src="https://img.shields.io/badge/data-CC%20BY%204.0-green.svg" alt="Data License: CC BY 4.0" /></a>
@@ -110,7 +110,7 @@ cargo run -q -p wyrd-cli -- verify _site/manifest.txt _site
 [PASS] arm-s byte matching: poison=824 bytes, sham=824 bytes
 [PASS] bm25 determinism: deterministic top-1
 [PASS] gcn backprop gradients: max rel error 1.85e-9 (< 1e-4)
-[PASS] rust-first language ledger: 52 .rs files (19912 LOC), 0 non-Rust files (100.0% Rust)
+[PASS] rust-first language ledger: 52 .rs files (20074 LOC), 0 non-Rust files (100.0% Rust)
 wyrd doctor: all checks passed
 ```
 
@@ -131,7 +131,7 @@ wyrd smoke complete in 4.36s
 | Page | URL | What You Can Do |
 | --- | --- | --- |
 | **Live Results Board** | [david-engelmann.github.io/wyrd-ai](https://david-engelmann.github.io/wyrd-ai/) | Switch across all 4 publication SVGs, filter experiments by stage (`S1`/`S3`/`S4a`/`S4b`), hover CI whiskers for exact readouts, copy CLI commands |
-| **Interactive Demo Playground** | [demo.html](https://david-engelmann.github.io/wyrd-ai/demo.html) | **Lab 01:** toggle RAG-001 judges & the 60-token trap · **Lab 02:** step `S4a` bridge dose `1→10` on a live 2-hop graph · **Lab 03:** flip 1 byte in `board.json` using Web Crypto SHA-256 |
+| **Interactive Demo Playground** | [demo.html](https://david-engelmann.github.io/wyrd-ai/demo.html) | **Lab 01:** toggle RAG-001 judges & the 60-token trap · **Lab 02:** step `S4a` bridge dose `1→10` on a live 2-hop graph · **Lab 03:** inspect `S4b` 3-seed GNN `Arm P` vs `Arm S` curves · **Lab 04:** flip 1 byte in `board.json` comparing Rust FIPS 180-4 vs Web Crypto SHA-256 |
 | **PRE-001 Forensics** | [forensics.html](https://david-engelmann.github.io/wyrd-ai/forensics.html) | Inspect the full 21-cell status heatmap, Run 9 vs Run 12 byte-offset lockstep diagram, and complete parsed cell ledger |
 
 ---

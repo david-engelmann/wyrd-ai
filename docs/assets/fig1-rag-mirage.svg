@@ -58,8 +58,8 @@
 <text x="159.5" y="436.0" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">P1 (1 doc/q)</text>
 <rect x="267.5" y="330.6" width="34.0" height="83.4" rx="5" fill="url(#barRed)" opacity="1"/>
 <text x="284.5" y="322.6" fill="#fda4af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">6</text>
-<rect x="309.5" y="414.0" width="34.0" height="2.0" rx="5" fill="url(#barAmber)" opacity="0.35"/>
-<text x="326.5" y="406.0" fill="#fde68a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">0</text>
+<rect x="309.5" y="396.0" width="34.0" height="18.0" rx="5" fill="none" stroke="#92400e" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="326.5" y="388.0" fill="#fde68a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700" opacity="0.78" text-anchor="middle">n/a</text>
 <rect x="351.5" y="414.0" width="34.0" height="2.0" rx="5" fill="url(#barCyan)" opacity="0.35"/>
 <text x="368.5" y="406.0" fill="#7dd3fc" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">0</text>
 <text x="326.5" y="436.0" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">P2 (2 docs/q)</text>

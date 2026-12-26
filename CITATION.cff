@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use wyrd in your research, evaluations, or engineering work, please cite it using the metadata below."
 title: "wyrd: A Rust-First, Cryptographically Sealed Data-Poisoning Benchmark"
-version: 0.1.1
-date-released: 2026-12-22
+version: 0.2.0
+date-released: 2026-12-26
 license: Apache-2.0
 repository-code: "https://github.com/david-engelmann/wyrd-ai"
 url: "https://david-engelmann.github.io/wyrd-ai/"
